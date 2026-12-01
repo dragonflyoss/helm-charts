@@ -34,6 +34,7 @@ spec:
         {{- end }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/scheduler/scheduler-configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/scheduler/scheduler-secret.yaml") . | sha256sum }}
       {{- if .Values.scheduler.podAnnotations }}
 {{ toYaml .Values.scheduler.podAnnotations | indent 8 }}
       {{- end }}
@@ -96,6 +97,23 @@ spec:
         {{- if .Values.scheduler.maxProcs }}
         - name: GOMAXPROCS
           value: {{ .Values.scheduler.maxProcs }}
+        {{- end }}
+        {{- if or .Values.redis.enable .Values.externalRedis.addrs }}
+        {{- range list "DATABASE" "JOB" }}
+        - name: SCHEDULER_{{ . }}_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "dragonfly.redis.existingSecret" $ | default (include "dragonfly.scheduler.fullname" $) }}
+              key: {{ include "dragonfly.redis.secretPasswordKey" $ }}
+        {{- if and (not $.Values.redis.enable) $.Values.externalRedis.masterName }}
+        - name: SCHEDULER_{{ . }}_REDIS_SENTINELPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "dragonfly.redis.existingSecret" $ | default (include "dragonfly.scheduler.fullname" $) }}
+              key: {{ include "dragonfly.redis.secretSentinelPasswordKey" $ }}
+              optional: true
+        {{- end }}
+        {{- end }}
         {{- end }}
         {{- if .Values.scheduler.extraEnvVars }}
         {{- include "common.tplvalues.render" (dict "value" .Values.scheduler.extraEnvVars "context" $) | nindent 8 }}

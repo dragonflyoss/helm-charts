@@ -290,12 +290,16 @@ helm delete dragonfly --namespace dragonfly-system
 | externalManager.host | string | `""` | Hostname of an external manager, used instead of deploying one. |
 | externalManager.restPort | int | `8080` | REST API port of the external manager. |
 | externalMysql.database | string | `"manager"` | Database name of the external MySQL. |
+| externalMysql.existingSecret | string | `""` | Existing Secret holding the password of the external MySQL, the manager reads it instead of `password`. |
+| externalMysql.existingSecretPasswordKey | string | `"password"` | Key of the password in `existingSecret`. |
 | externalMysql.host | string | `nil` | Hostname of the external MySQL. |
 | externalMysql.migrate | bool | `true` | Run the GORM schema migration on manager startup. |
 | externalMysql.password | string | `"dragonfly"` | Password of the external MySQL. |
 | externalMysql.port | int | `3306` | Port of the external MySQL. |
 | externalMysql.username | string | `"dragonfly"` | Username of the external MySQL. |
 | externalPostgres.database | string | `"manager"` | Database name of the external PostgreSQL. |
+| externalPostgres.existingSecret | string | `""` | Existing Secret holding the password of the external PostgreSQL, the manager reads it instead of `password`. |
+| externalPostgres.existingSecretPasswordKey | string | `"password"` | Key of the password in `existingSecret`. |
 | externalPostgres.host | string | `nil` | Hostname of the external PostgreSQL, the manager uses it instead of MySQL when set. |
 | externalPostgres.migrate | bool | `true` | Run the GORM schema migration on manager startup. |
 | externalPostgres.password | string | `"dragonfly"` | Password of the external PostgreSQL. |
@@ -307,6 +311,9 @@ helm delete dragonfly --namespace dragonfly-system
 | externalRedis.backendDB | int | `2` | Redis database index used as the job result backend. |
 | externalRedis.brokerDB | int | `1` | Redis database index used as the job broker. |
 | externalRedis.db | int | `0` | Redis database index used for caching. |
+| externalRedis.existingSecret | string | `""` | Existing Secret holding the passwords of the external redis, the manager and scheduler read it instead of `password` and `sentinelPassword`. |
+| externalRedis.existingSecretPasswordKey | string | `"password"` | Key of the password in `existingSecret`. |
+| externalRedis.existingSecretSentinelPasswordKey | string | `"sentinel-password"` | Key of the sentinel password in `existingSecret`, optional. |
 | externalRedis.masterName | string | `""` | Sentinel master name of the external redis. |
 | externalRedis.password | string | `""` | Password of the external redis. |
 | externalRedis.sentinelPassword | string | `""` | Sentinel password of the external redis. |
@@ -464,6 +471,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.tolerations | list | `[]` | List of node taints to tolerate. |
 | manager.updateStrategy | object | `{"type":"RollingUpdate"}` | Deployment update strategy. |
 | mysql.auth.database | string | `"manager"` | MySQL database name. |
+| mysql.auth.existingSecret | string | `""` | Existing Secret holding the MySQL passwords under `mysql-root-password` and `mysql-password`, read by MySQL and the manager instead of `rootPassword` and `password`. |
 | mysql.auth.host | string | `""` | MySQL hostname. |
 | mysql.auth.password | string | `"dragonfly"` | MySQL password. |
 | mysql.auth.rootPassword | string | `"dragonfly-root"` | MySQL root password. |
@@ -476,7 +484,9 @@ helm delete dragonfly --namespace dragonfly-system
 | nameOverride | string | `""` | Override the chart name used in resource names. |
 | namespaceOverride | string | `""` | Override the namespace the resources are installed into. |
 | postgres.auth.database | string | `"manager"` | PostgreSQL database name. |
+| postgres.auth.existingSecret | string | `""` | Existing Secret holding the PostgreSQL password, read by PostgreSQL and the manager instead of `password`. |
 | postgres.auth.password | string | `"dragonfly"` | PostgreSQL password. |
+| postgres.auth.secretKeys.adminPasswordKey | string | `"postgres-password"` | Key of the password in `existingSecret`. |
 | postgres.auth.username | string | `"dragonfly"` | PostgreSQL username. |
 | postgres.enable | bool | `false` | Deploy the CloudPirates PostgreSQL subchart instead of MySQL, mutually exclusive with mysql.enable. |
 | postgres.migrate | bool | `true` | Run the GORM schema migration on manager startup. |
@@ -493,6 +503,7 @@ helm delete dragonfly --namespace dragonfly-system
 | redis.auth.aclUsers.default.password | string | `"dragonfly"` | Password of the default user, used by the manager and scheduler. |
 | redis.auth.aclUsers.default.permissions | string | `"~* &* +@all"` | ACL permissions of the default user. |
 | redis.auth.enabled | bool | `true` | Require ACL authentication. |
+| redis.auth.usersExistingSecret | string | `""` | Existing Secret holding the ACL user passwords, read by Valkey, the manager and the scheduler instead of the inline passwords. The key of a user is its `passwordKey`, which defaults to the user name. |
 | redis.clusterDomain | string | `"cluster.local"` | Cluster domain passed to the subchart. |
 | redis.deploymentStrategy | string | `"Recreate"` | Deployment strategy, Recreate releases the ReadWriteOnce volume before the new Pod starts. |
 | redis.enable | bool | `false` | Deploy Valkey through the official Valkey subchart (valkey-io/valkey-helm), only used when the manager is deployed. Every key under `redis` is passed to that subchart. |
