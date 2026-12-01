@@ -32,6 +32,7 @@ spec:
         {{- end }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/manager/manager-configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/manager/manager-secret.yaml") . | sha256sum }}
       {{- if .Values.manager.podAnnotations }}
 {{ toYaml .Values.manager.podAnnotations | indent 8 }}
       {{- end }}
@@ -113,6 +114,26 @@ spec:
         {{- if .Values.manager.maxProcs }}
         - name: GOMAXPROCS
           value: {{ .Values.manager.maxProcs }}
+        {{- end }}
+        - name: MANAGER_DATABASE_{{ include "dragonfly.manager.database.type" . | upper }}_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "dragonfly.manager.database.existingSecret" . | default (include "dragonfly.manager.fullname" .) }}
+              key: {{ include "dragonfly.manager.database.secretPasswordKey" . }}
+        {{- if or .Values.redis.enable .Values.externalRedis.addrs }}
+        - name: MANAGER_DATABASE_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "dragonfly.redis.existingSecret" . | default (include "dragonfly.manager.fullname" .) }}
+              key: {{ include "dragonfly.redis.secretPasswordKey" . }}
+        {{- if and (not .Values.redis.enable) .Values.externalRedis.masterName }}
+        - name: MANAGER_DATABASE_REDIS_SENTINELPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "dragonfly.redis.existingSecret" . | default (include "dragonfly.manager.fullname" .) }}
+              key: {{ include "dragonfly.redis.secretSentinelPasswordKey" . }}
+              optional: true
+        {{- end }}
         {{- end }}
         {{- if .Values.manager.extraEnvVars }}
         {{- include "common.tplvalues.render" (dict "value" .Values.manager.extraEnvVars "context" $) | nindent 8 }}

@@ -225,3 +225,97 @@ Return the proper image name (for the injector image)
 {{- define "injector.image" -}}
 {{- include "common.images.image" ( dict "imageRoot" .Values.injector.image "global" .Values.global ) -}}
 {{- end -}}
+
+{{/*
+Return the database type of the manager.
+*/}}
+{{- define "dragonfly.manager.database.type" -}}
+{{- if or .Values.postgres.enable .Values.externalPostgres.host -}}
+postgres
+{{- else -}}
+mysql
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the database password of the manager.
+*/}}
+{{- define "dragonfly.manager.database.password" -}}
+{{- if and .Values.postgres.enable (empty .Values.externalPostgres.host) -}}
+{{- .Values.postgres.auth.password -}}
+{{- else if .Values.externalPostgres.host -}}
+{{- .Values.externalPostgres.password -}}
+{{- else if and .Values.mysql.enable (empty .Values.externalMysql.host) -}}
+{{- .Values.mysql.auth.password -}}
+{{- else -}}
+{{- .Values.externalMysql.password -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the existing Secret holding the database password of the manager, empty when the password is
+set in values.
+*/}}
+{{- define "dragonfly.manager.database.existingSecret" -}}
+{{- if and .Values.postgres.enable (empty .Values.externalPostgres.host) -}}
+{{- tpl .Values.postgres.auth.existingSecret . -}}
+{{- else if .Values.externalPostgres.host -}}
+{{- tpl .Values.externalPostgres.existingSecret . -}}
+{{- else if and .Values.mysql.enable (empty .Values.externalMysql.host) -}}
+{{- tpl .Values.mysql.auth.existingSecret . -}}
+{{- else -}}
+{{- tpl .Values.externalMysql.existingSecret . -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the key of the database password in the Secret of the manager.
+*/}}
+{{- define "dragonfly.manager.database.secretPasswordKey" -}}
+{{- if empty (include "dragonfly.manager.database.existingSecret" .) -}}
+database-password
+{{- else if and .Values.postgres.enable (empty .Values.externalPostgres.host) -}}
+{{- .Values.postgres.auth.secretKeys.adminPasswordKey -}}
+{{- else if .Values.externalPostgres.host -}}
+{{- .Values.externalPostgres.existingSecretPasswordKey -}}
+{{- else if and .Values.mysql.enable (empty .Values.externalMysql.host) -}}
+mysql-password
+{{- else -}}
+{{- .Values.externalMysql.existingSecretPasswordKey -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the existing Secret holding the redis passwords, empty when the passwords are set in values.
+*/}}
+{{- define "dragonfly.redis.existingSecret" -}}
+{{- if .Values.redis.enable -}}
+{{- tpl .Values.redis.auth.usersExistingSecret . -}}
+{{- else -}}
+{{- tpl .Values.externalRedis.existingSecret . -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the key of the redis password in the Secret of the manager or scheduler.
+*/}}
+{{- define "dragonfly.redis.secretPasswordKey" -}}
+{{- if empty (include "dragonfly.redis.existingSecret" .) -}}
+redis-password
+{{- else if .Values.redis.enable -}}
+{{- .Values.redis.auth.aclUsers.default.passwordKey | default "default" -}}
+{{- else -}}
+{{- .Values.externalRedis.existingSecretPasswordKey -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Return the key of the redis sentinel password in the Secret of the manager or scheduler.
+*/}}
+{{- define "dragonfly.redis.secretSentinelPasswordKey" -}}
+{{- if empty (include "dragonfly.redis.existingSecret" .) -}}
+redis-sentinel-password
+{{- else -}}
+{{- .Values.externalRedis.existingSecretSentinelPasswordKey -}}
+{{- end -}}
+{{- end -}}

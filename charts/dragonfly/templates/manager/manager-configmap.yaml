@@ -49,7 +49,6 @@ data:
       postgres:
         {{- if and .Values.postgres.enable (empty .Values.externalPostgres.host) }}
         user: {{ .Values.postgres.auth.username | quote }}
-        password: {{ .Values.postgres.auth.password | quote }}
         host: {{ .Release.Name }}-{{ default "postgres" .Values.postgres.fullname }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
         port: {{ .Values.postgres.service.port }}
         dbname: {{ .Values.postgres.auth.database | quote }}
@@ -58,7 +57,6 @@ data:
         migrate: {{ .Values.postgres.migrate }}
         {{- else }}
         user: {{ .Values.externalPostgres.username }}
-        password: {{ .Values.externalPostgres.password }}
         host: {{ .Values.externalPostgres.host }}
         port: {{ .Values.externalPostgres.port }}
         dbname: {{ .Values.externalPostgres.database }}
@@ -71,14 +69,12 @@ data:
       mysql:
         {{- if and .Values.mysql.enable (empty .Values.externalMysql.host)}}
         user: {{ .Values.mysql.auth.username }}
-        password: {{ .Values.mysql.auth.password }}
         host: {{ .Release.Name }}-{{ default "mysql" .Values.mysql.fullname }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
         port: {{ .Values.mysql.primary.service.port }}
         dbname: {{ .Values.mysql.auth.database }}
         migrate: {{ .Values.mysql.migrate }}
         {{- else }}
         user: {{ .Values.externalMysql.username }}
-        password: {{ .Values.externalMysql.password }}
         host: {{ .Values.externalMysql.host }}
         port: {{ .Values.externalMysql.port }}
         dbname: {{ .Values.externalMysql.database }}
@@ -89,15 +85,12 @@ data:
         {{- if .Values.redis.enable }}
         addrs:
         - {{ .Release.Name }}-{{ default "redis" .Values.redis.fullname }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.redis.service.port }}
-        password: {{ .Values.redis.auth.aclUsers.default.password }}
         {{- else if .Values.externalRedis.addrs }}
         addrs:
 {{ toYaml .Values.externalRedis.addrs | indent 10 }}
         masterName: {{ .Values.externalRedis.masterName }}
         username: {{ .Values.externalRedis.username }}
-        password: {{ .Values.externalRedis.password }}
         sentinelUsername: {{ .Values.externalRedis.sentinelUsername }}
-        sentinelPassword: {{ .Values.externalRedis.sentinelPassword }}
         db: {{ .Values.externalRedis.db }}
         brokerDB: {{ .Values.externalRedis.brokerDB }}
         backendDB: {{ .Values.externalRedis.backendDB }}

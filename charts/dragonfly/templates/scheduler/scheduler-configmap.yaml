@@ -21,15 +21,12 @@ data:
         {{- if .Values.redis.enable }}
         addrs:
         - {{ .Release.Name }}-{{ default "redis" .Values.redis.fullname }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.redis.service.port }}
-        password: {{ .Values.redis.auth.aclUsers.default.password }}
         {{- else if .Values.externalRedis.addrs }}
         addrs:
 {{ toYaml .Values.externalRedis.addrs | indent 10 }}
         masterName: {{ .Values.externalRedis.masterName }}
         username: {{ .Values.externalRedis.username }}
-        password: {{ .Values.externalRedis.password }}
         sentinelUsername: {{ .Values.externalRedis.sentinelUsername }}
-        sentinelPassword: {{ .Values.externalRedis.sentinelPassword }}
         brokerDB: {{ .Values.externalRedis.brokerDB }}
         backendDB: {{ .Values.externalRedis.backendDB }}
         {{- with .Values.externalRedis.tls }}
@@ -72,15 +69,12 @@ data:
         {{- if .Values.redis.enable }}
         addrs:
         - {{ .Release.Name }}-{{ default "redis" .Values.redis.fullname }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.redis.service.port }}
-        password: {{ .Values.redis.auth.aclUsers.default.password }}
         {{- else if .Values.externalRedis.addrs }}
         addrs:
 {{ toYaml .Values.externalRedis.addrs | indent 10 }}
         masterName: {{ .Values.externalRedis.masterName }}
         username: {{ .Values.externalRedis.username }}
-        password: {{ .Values.externalRedis.password }}
         sentinelUsername: {{ .Values.externalRedis.sentinelUsername }}
-        sentinelPassword: {{ .Values.externalRedis.sentinelPassword }}
         brokerDB: {{ .Values.externalRedis.brokerDB }}
         backendDB: {{ .Values.externalRedis.backendDB }}
         {{- with .Values.externalRedis.tls }}
