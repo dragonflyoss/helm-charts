@@ -4,7 +4,7 @@ description: Dragonfly is an intelligent P2P based image and file distribution s
 icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
 type: application
 version: 1.11.1
-appVersion: 2.5.4
+appVersion: 2.5.5
 keywords:
   - dragonfly
   - d7y
@@ -27,6 +27,7 @@ sources:
 
 annotations:
   artifacthub.io/changes: |
+    - Bump Dragonfly to v2.5.5-rc.0 and Dragonfly Client to v1.5.15.
     - Add `scheduler.config.cache` and `proxy.manifestTagCache` of the client and the seed client.
   artifacthub.io/links: |
     - name: Chart Source
@@ -37,15 +38,15 @@ annotations:
       url: https://github.com/dragonflyoss/client
   artifacthub.io/images: |
     - name: manager
-      image: dragonflyoss/manager:v2.5.4
+      image: dragonflyoss/manager:v2.5.5-rc.0
     - name: scheduler
-      image: dragonflyoss/scheduler:v2.5.4
+      image: dragonflyoss/scheduler:v2.5.5-rc.0
     - name: client
-      image: dragonflyoss/client:v1.5.14
+      image: dragonflyoss/client:v1.5.15
     - name: seed-client
-      image: dragonflyoss/client:v1.5.14
+      image: dragonflyoss/client:v1.5.15
     - name: dfinit
-      image: dragonflyoss/dfinit:v1.5.14
+      image: dragonflyoss/dfinit:v1.5.15
     - name: injector
       image: dragonflyoss/injector:v0.1.0
 
