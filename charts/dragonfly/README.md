@@ -172,6 +172,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
 | client.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
+| client.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | client.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | client.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | client.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
@@ -499,6 +500,9 @@ helm delete dragonfly --namespace dragonfly-system
 | redis.persistence.enabled | bool | `true` | Persist data on a PersistentVolumeClaim, the scheduler keeps persistent cache task metadata in redis. |
 | redis.persistence.size | string | `"8Gi"` | Size of the PersistentVolumeClaim. |
 | redis.service.port | int | `6379` | Valkey Service port. |
+| scheduler.config.cache.local.size | int | `100000` | Maximum number of entries in the local LFU cache. An entry takes about 500 bytes. |
+| scheduler.config.cache.local.ttl | string | `"168h"` | TTL of entries in the local cache. |
+| scheduler.config.cache.redis.ttl | string | `"720h"` | TTL of entries in the redis cache. A tag resolves to the announced image manifest until the entry expires, even if the tag is updated in the registry. |
 | scheduler.config.console | bool | `true` | Print logs to the console. |
 | scheduler.config.dynconfig.refreshInterval | string | `"1m"` | Interval at which the dynamic configuration is refreshed from the manager. |
 | scheduler.config.host.idc | string | `""` | IDC the scheduler runs in. |
@@ -641,6 +645,7 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
 | seedClient.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
+| seedClient.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | seedClient.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | seedClient.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | seedClient.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
