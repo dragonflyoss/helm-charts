@@ -47,6 +47,8 @@ data:
         {{- end }}
         {{- end }}
     {{- end }}
+    cache:
+{{ toYaml .Values.scheduler.config.cache | indent 6 }}
     dynconfig:
 {{ toYaml .Values.scheduler.config.dynconfig | indent 6 }}
     host:

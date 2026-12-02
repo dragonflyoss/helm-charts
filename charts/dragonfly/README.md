@@ -172,6 +172,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
 | client.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
+| client.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | client.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | client.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | client.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
@@ -232,7 +233,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.dfinit.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | client.dfinit.image.registry | string | `"docker.io"` | Image registry. |
 | client.dfinit.image.repository | string | `"dragonflyoss/dfinit"` | Image repository. |
-| client.dfinit.image.tag | string | `"v1.5.14"` | Image tag. |
+| client.dfinit.image.tag | string | `"v1.5.15"` | Image tag. |
 | client.dynconfig | object | `{"clientConfig":{},"scheduler":{"addr":"","addrs":[]},"seedClientConfig":{}}` | Local dynamic configuration (dynconfig.yaml), delivered as a ConfigMap next to dfdaemon.yaml. It is used only without a manager, that is when manager.enable is false and externalManager.host is empty, and refreshed every client.config.dynconfig.refreshInterval. |
 | client.dynconfig.clientConfig | object | `{}` | Block list for normal peers, e.g. { blockList: { task: { download: { applications: [], urls: [], tags: [], priorities: [] } } } }. |
 | client.dynconfig.scheduler.addr | string | `""` | Scheduler headless Service address with port, resolved via DNS to every scheduler IP. Empty defaults to the scheduler Service of this chart. |
@@ -253,7 +254,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.image.pullSecrets | list | `[]` (defaults to global.imagePullSecrets). | Image pull secrets. |
 | client.image.registry | string | `"docker.io"` | Image registry. |
 | client.image.repository | string | `"dragonflyoss/client"` | Image repository. |
-| client.image.tag | string | `"v1.5.14"` | Image tag. |
+| client.image.tag | string | `"v1.5.15"` | Image tag. |
 | client.initContainer.image.digest | string | `""` | Image digest. |
 | client.initContainer.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | client.initContainer.image.registry | string | `"docker.io"` | Image registry. |
@@ -341,13 +342,13 @@ helm delete dragonfly --namespace dragonfly-system
 | injector.image.registry | string | `"docker.io"` | Image registry. |
 | injector.image.repository | string | `"dragonflyoss/injector"` | Image repository. |
 | injector.image.tag | string | `"v0.1.0"` | Image tag. |
-| injector.initContainerImage | object | `{"digest":"","pullPolicy":"IfNotPresent","pullSecrets":[],"registry":"docker.io","repository":"dragonflyoss/client","tag":"v1.5.14"}` | Image of the init container injected into the target Pods. |
+| injector.initContainerImage | object | `{"digest":"","pullPolicy":"IfNotPresent","pullSecrets":[],"registry":"docker.io","repository":"dragonflyoss/client","tag":"v1.5.15"}` | Image of the init container injected into the target Pods. |
 | injector.initContainerImage.digest | string | `""` | Image digest. |
 | injector.initContainerImage.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | injector.initContainerImage.pullSecrets | list | `[]` | Image pull secrets. |
 | injector.initContainerImage.registry | string | `"docker.io"` | Image registry. |
 | injector.initContainerImage.repository | string | `"dragonflyoss/client"` | Image repository. |
-| injector.initContainerImage.tag | string | `"v1.5.14"` | Image tag, keep it aligned with the client and seed client version. |
+| injector.initContainerImage.tag | string | `"v1.5.15"` | Image tag, keep it aligned with the client and seed client version. |
 | injector.metrics.enable | bool | `false` | Expose Prometheus metrics. |
 | injector.metrics.service.port | int | `8443` | Metrics Service port. |
 | injector.nodeSelector | object | `{}` | Node labels for pod assignment. |
@@ -419,7 +420,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.image.pullSecrets | list | `[]` (defaults to global.imagePullSecrets). | Image pull secrets. |
 | manager.image.registry | string | `"docker.io"` | Image registry. |
 | manager.image.repository | string | `"dragonflyoss/manager"` | Image repository. |
-| manager.image.tag | string | `"v2.5.4"` | Image tag. |
+| manager.image.tag | string | `"v2.5.5-rc.0"` | Image tag. |
 | manager.ingress.annotations | object | `{}` | Ingress annotations. |
 | manager.ingress.className | string | `""` | Ingress class name, requires Kubernetes 1.18 or later. |
 | manager.ingress.enable | bool | `false` | Enable ingress. |
@@ -499,6 +500,9 @@ helm delete dragonfly --namespace dragonfly-system
 | redis.persistence.enabled | bool | `true` | Persist data on a PersistentVolumeClaim, the scheduler keeps persistent cache task metadata in redis. |
 | redis.persistence.size | string | `"8Gi"` | Size of the PersistentVolumeClaim. |
 | redis.service.port | int | `6379` | Valkey Service port. |
+| scheduler.config.cache.local.size | int | `100000` | Maximum number of entries in the local LFU cache. An entry takes about 500 bytes. |
+| scheduler.config.cache.local.ttl | string | `"168h"` | TTL of entries in the local cache. |
+| scheduler.config.cache.redis.ttl | string | `"720h"` | TTL of entries in the redis cache. A tag resolves to the announced image manifest until the entry expires, even if the tag is updated in the registry. |
 | scheduler.config.console | bool | `true` | Print logs to the console. |
 | scheduler.config.dynconfig.refreshInterval | string | `"1m"` | Interval at which the dynamic configuration is refreshed from the manager. |
 | scheduler.config.host.idc | string | `""` | IDC the scheduler runs in. |
@@ -559,7 +563,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.image.pullSecrets | list | `[]` (defaults to global.imagePullSecrets). | Image pull secrets. |
 | scheduler.image.registry | string | `"docker.io"` | Image registry. |
 | scheduler.image.repository | string | `"dragonflyoss/scheduler"` | Image repository. |
-| scheduler.image.tag | string | `"v2.5.4"` | Image tag. |
+| scheduler.image.tag | string | `"v2.5.5-rc.0"` | Image tag. |
 | scheduler.initContainer.image.digest | string | `""` | Image digest. |
 | scheduler.initContainer.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | scheduler.initContainer.image.registry | string | `"docker.io"` | Image registry. |
@@ -641,6 +645,7 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
 | seedClient.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
+| seedClient.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | seedClient.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | seedClient.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | seedClient.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
@@ -706,7 +711,7 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.image.pullSecrets | list | `[]` (defaults to global.imagePullSecrets). | Image pull secrets. |
 | seedClient.image.registry | string | `"docker.io"` | Image registry. |
 | seedClient.image.repository | string | `"dragonflyoss/client"` | Image repository. |
-| seedClient.image.tag | string | `"v1.5.14"` | Image tag. |
+| seedClient.image.tag | string | `"v1.5.15"` | Image tag. |
 | seedClient.initContainer.image.digest | string | `""` | Image digest. |
 | seedClient.initContainer.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | seedClient.initContainer.image.registry | string | `"docker.io"` | Image registry. |

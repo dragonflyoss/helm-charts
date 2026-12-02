@@ -82,7 +82,7 @@ manager:
     # -- Image repository.
     repository: dragonflyoss/manager
     # -- Image tag.
-    tag: v2.5.4
+    tag: v2.5.5-rc.0
     # -- Image digest.
     digest: ''
     # -- Image pull policy.
@@ -367,7 +367,7 @@ scheduler:
     # -- Image repository.
     repository: dragonflyoss/scheduler
     # -- Image tag.
-    tag: v2.5.4
+    tag: v2.5.5-rc.0
     # -- Image digest.
     digest: ''
     # -- Image pull policy.
@@ -498,6 +498,19 @@ scheduler:
         # -- Time a host is kept without announcing itself to the scheduler. It is reset on every
         # announcement.
         hostTTL: 1h
+    # The cache keeps the image manifests announced by the peers, which resolve the manifest tags
+    # when proxy.manifestTagCache is enabled in the client. The local cache is in front of redis,
+    # and it is the only cache if redis is not enabled.
+    cache:
+      redis:
+        # -- TTL of entries in the redis cache. A tag resolves to the announced image manifest
+        # until the entry expires, even if the tag is updated in the registry.
+        ttl: 720h
+      local:
+        # -- Maximum number of entries in the local LFU cache. An entry takes about 500 bytes.
+        size: 100000
+        # -- TTL of entries in the local cache.
+        ttl: 168h
     dynconfig:
       # -- Interval at which the dynamic configuration is refreshed from the manager.
       refreshInterval: 1m
@@ -745,7 +758,7 @@ seedClient:
     # -- Image repository.
     repository: dragonflyoss/client
     # -- Image tag.
-    tag: v1.5.14
+    tag: v1.5.15
     # -- Image digest.
     digest: ''
     # -- Image pull policy.
@@ -1059,6 +1072,13 @@ seedClient:
       # -- (string) Client certificate file path, PEM format, for registries with self-signed
       # certificates.
       cert: null
+      manifestTagCache:
+        # -- Respond to the HEAD request for the manifest referenced by a tag with the image
+        # manifest in the scheduler first, and resolve the tag by the registry and announce it to
+        # the scheduler if the scheduler does not have it. The pull works by the tag when the
+        # registry is unavailable, but the tag resolves to the announced image manifest until it
+        # expires in scheduler.config.cache, even if the tag is updated in the registry.
+        enable: false
       # -- Do not fall back to the source when a proxied download fails.
       disableBackToSource: false
       # -- Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request
@@ -1206,7 +1226,7 @@ client:
     # -- Image repository.
     repository: dragonflyoss/client
     # -- Image tag.
-    tag: v1.5.14
+    tag: v1.5.15
     # -- Image digest.
     digest: ''
     # -- Image pull policy.
@@ -1307,7 +1327,7 @@ client:
       # -- Image repository.
       repository: dragonflyoss/dfinit
       # -- Image tag.
-      tag: v1.5.14
+      tag: v1.5.15
       # -- Image digest.
       digest: ''
       # -- Image pull policy.
@@ -1598,6 +1618,13 @@ client:
       # -- (string) Client certificate file path, PEM format, for registries with self-signed
       # certificates.
       cert: null
+      manifestTagCache:
+        # -- Respond to the HEAD request for the manifest referenced by a tag with the image
+        # manifest in the scheduler first, and resolve the tag by the registry and announce it to
+        # the scheduler if the scheduler does not have it. The pull works by the tag when the
+        # registry is unavailable, but the tag resolves to the announced image manifest until it
+        # expires in scheduler.config.cache, even if the tag is updated in the registry.
+        enable: false
       # -- Do not fall back to the source when a proxied download fails.
       disableBackToSource: false
       # -- Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request
@@ -1933,7 +1960,7 @@ injector:
     # -- Image repository.
     repository: dragonflyoss/client
     # -- Image tag, keep it aligned with the client and seed client version.
-    tag: v1.5.14
+    tag: v1.5.15
     # -- Image digest.
     digest: ''
     # -- Image pull policy.
