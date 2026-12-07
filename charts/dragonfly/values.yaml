@@ -915,7 +915,7 @@ seedClient:
         requestRateLimit: 400
         # -- Capacity of the request queue of the download gRPC server. When it is full, new requests
         # fail with RESOURCE_EXHAUSTED.
-        requestbufferSize: 50
+        requestBufferSize: 50
       # -- Protocol peers use to download pieces, tcp or quic. A parent announces it so that downstream
       # peers use the same one. QUIC suits high-bandwidth, long-RTT or lossy networks, TCP suits
       # low-RTT LAN environments.
@@ -948,7 +948,7 @@ seedClient:
         requestRateLimit: 400
         # -- Capacity of the request queue of the upload gRPC server. When it is full, new requests
         # fail with RESOURCE_EXHAUSTED.
-        requestbufferSize: 50
+        requestBufferSize: 50
       # -- gRPC client used to download pieces from the upload server of other peers.
       client:
         # -- (string) CA certificate file path for mTLS. Empty connects in plaintext.
@@ -964,9 +964,8 @@ seedClient:
       # other host information used for scheduling.
       announceInterval: 1m
       # -- Timeout for a scheduling interaction with the scheduler. It covers the scheduler response
-      # and the pieces the peer downloads and reports back during scheduling. On timeout dfdaemon
-      # downloads from the source when enableBackToSource is true, otherwise the download fails. Set
-      # it above the longest expected interaction, or TokioStreamElapsed errors appear even though
+      # and the pieces the peer downloads and reports back during scheduling. Set it above the
+      # longest expected interaction, or TokioStreamElapsed errors appear even though
       # the scheduler is healthy.
       scheduleTimeout: 3h
       # -- Maximum number of scheduling rounds per download.
@@ -991,8 +990,8 @@ seedClient:
         tcpPort: 4005
         # -- Port of the QUIC storage server, which serves pieces to other peers.
         quicPort: 4006
-      # -- (string) IP address the storage servers listen on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the storage servers listen on. Empty listens on all interfaces.
+        ip: null
       # -- Directory for task metadata and content.
       dir: /var/lib/dragonfly/
       # -- Keep task metadata and content across dfdaemon restarts.
@@ -1030,17 +1029,17 @@ seedClient:
         port: 4001
         # -- Maximum requests per second on the HTTP proxy.
         requestRateLimit: 400
-      # -- (string) IP address the proxy server listens on. Empty listens on all interfaces.
-      ip: null
-      # -- (string) Root CA certificate file path, PEM format, used to sign the server certificates
-      # the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a
-      # self-signed CA, and clients must skip certificate verification.
-      caCert: null
-      # -- (string) Root CA key file path, PEM format, matching caCert.
-      caKey: null
-      # -- (object) HTTP basic authentication with username and password. Clients send
-      # "Authorization: Basic base64(username:password)". Empty disables authentication.
-      basicAuth: null
+        # -- (string) IP address the proxy server listens on. Empty listens on all interfaces.
+        ip: null
+        # -- (string) Root CA certificate file path, PEM format, used to sign the server certificates
+        # the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a
+        # self-signed CA, and clients must skip certificate verification.
+        caCert: null
+        # -- (string) Root CA key file path, PEM format, matching caCert.
+        caKey: null
+        # -- (object) HTTP basic authentication with username and password. Clients send
+        # "Authorization: Basic base64(username:password)". Empty disables authentication.
+        basicAuth: null
       # -- Proxy rules, the first rule whose regex matches the request URL applies. regex is matched
       # against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL.
       # filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS,
@@ -1069,9 +1068,9 @@ seedClient:
         # digest instead of the full URL, so that the same blob pulled from different registries
         # shares one task and is downloaded and stored once.
         enableTaskIDBasedBlobDigest: true
-      # -- (string) Client certificate file path, PEM format, for registries with self-signed
-      # certificates.
-      cert: null
+        # -- (string) Client certificate file path, PEM format, for registries with self-signed
+        # certificates.
+        cert: null
       manifestTagCache:
         # -- Respond to the HEAD request for the manifest referenced by a tag with the image
         # manifest in the scheduler first, and resolve the tag by the registry and announce it to
@@ -1093,20 +1092,20 @@ seedClient:
       server:
         # -- Port of the health server.
         port: 4003
-      # -- (string) IP address the health server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the health server listens on. Empty listens on all interfaces.
+        ip: null
     metrics:
       server:
         # -- Port of the metrics server.
         port: 4002
-      # -- (string) IP address the metrics server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the metrics server listens on. Empty listens on all interfaces.
+        ip: null
     stats:
       server:
         # -- Port of the stats server.
         port: 4004
-      # -- (string) IP address the stats server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the stats server listens on. Empty listens on all interfaces.
+        ip: null
     tracing:
       # -- Protocol used to export traces, one of http, https or grpc. Empty disables tracing.
       protocol: ''
@@ -1466,7 +1465,7 @@ client:
         requestRateLimit: 50
         # -- Capacity of the request queue of the download gRPC server. When it is full, new requests
         # fail with RESOURCE_EXHAUSTED.
-        requestbufferSize: 20
+        requestBufferSize: 20
       # -- Download bandwidth limit, in GB, MB or KB per second.
       bandwidthLimit: 50GB
       # -- Bandwidth limit for downloads from the source, in GB, MB or KB per second.
@@ -1495,7 +1494,7 @@ client:
         requestRateLimit: 200
         # -- Capacity of the request queue of the upload gRPC server. When it is full, new requests
         # fail with RESOURCE_EXHAUSTED.
-        requestbufferSize: 1000
+        requestBufferSize: 1000
       # -- gRPC client used to download pieces from the upload server of other peers.
       client:
         # -- (string) CA certificate file path for mTLS. Empty connects in plaintext.
@@ -1513,15 +1512,12 @@ client:
       # other host information used for scheduling.
       announceInterval: 5m
       # -- Timeout for a scheduling interaction with the scheduler. It covers the scheduler response
-      # and the pieces the peer downloads and reports back during scheduling. On timeout dfdaemon
-      # downloads from the source when enableBackToSource is true, otherwise the download fails. Set
-      # it above the longest expected interaction, or TokioStreamElapsed errors appear even though
+      # and the pieces the peer downloads and reports back during scheduling. Set it above the
+      # longest expected interaction, or TokioStreamElapsed errors appear even though
       # the scheduler is healthy.
       scheduleTimeout: 3h
       # -- Maximum number of scheduling rounds per download.
       maxScheduleCount: 5
-      # -- Download from the source when scheduling fails.
-      enableBackToSource: true
     # -- (string) CA certificate file path for mTLS to the scheduler. Empty connects in plaintext.
     caCert: null
     # -- (string) Client certificate file path for mTLS to the scheduler.
@@ -1537,8 +1533,8 @@ client:
         tcpPort: 4005
         # -- Port of the QUIC storage server, which serves pieces to other peers.
         quicPort: 4006
-      # -- (string) IP address the storage servers listen on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the storage servers listen on. Empty listens on all interfaces.
+        ip: null
       # -- Directory for task metadata and content.
       dir: /var/lib/dragonfly/
       # -- Keep task metadata and content across dfdaemon restarts.
@@ -1576,17 +1572,17 @@ client:
         port: 4001
         # -- Maximum requests per second on the HTTP proxy.
         requestRateLimit: 50
-      # -- (string) IP address the proxy server listens on. Empty listens on all interfaces.
-      ip: null
-      # -- (string) Root CA certificate file path, PEM format, used to sign the server certificates
-      # the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a
-      # self-signed CA, and clients must skip certificate verification.
-      caCert: null
-      # -- (string) Root CA key file path, PEM format, matching caCert.
-      caKey: null
-      # -- (object) HTTP basic authentication with username and password. Clients send
-      # "Authorization: Basic base64(username:password)". Empty disables authentication.
-      basicAuth: null
+        # -- (string) IP address the proxy server listens on. Empty listens on all interfaces.
+        ip: null
+        # -- (string) Root CA certificate file path, PEM format, used to sign the server certificates
+        # the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a
+        # self-signed CA, and clients must skip certificate verification.
+        caCert: null
+        # -- (string) Root CA key file path, PEM format, matching caCert.
+        caKey: null
+        # -- (object) HTTP basic authentication with username and password. Clients send
+        # "Authorization: Basic base64(username:password)". Empty disables authentication.
+        basicAuth: null
       # -- Proxy rules, the first rule whose regex matches the request URL applies. regex is matched
       # against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL.
       # filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS,
@@ -1615,9 +1611,9 @@ client:
         # digest instead of the full URL, so that the same blob pulled from different registries
         # shares one task and is downloaded and stored once.
         enableTaskIDBasedBlobDigest: true
-      # -- (string) Client certificate file path, PEM format, for registries with self-signed
-      # certificates.
-      cert: null
+        # -- (string) Client certificate file path, PEM format, for registries with self-signed
+        # certificates.
+        cert: null
       manifestTagCache:
         # -- Respond to the HEAD request for the manifest referenced by a tag with the image
         # manifest in the scheduler first, and resolve the tag by the registry and announce it to
@@ -1639,20 +1635,20 @@ client:
       server:
         # -- Port of the health server.
         port: 4003
-      # -- (string) IP address the health server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the health server listens on. Empty listens on all interfaces.
+        ip: null
     metrics:
       server:
         # -- Port of the metrics server.
         port: 4002
-      # -- (string) IP address the metrics server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the metrics server listens on. Empty listens on all interfaces.
+        ip: null
     stats:
       server:
         # -- Port of the stats server.
         port: 4004
-      # -- (string) IP address the stats server listens on. Empty listens on all interfaces.
-      ip: null
+        # -- (string) IP address the stats server listens on. Empty listens on all interfaces.
+        ip: null
     tracing:
       # -- Protocol used to export traces, one of http, https or grpc. Empty disables tracing.
       protocol: ''
