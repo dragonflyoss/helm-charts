@@ -114,6 +114,21 @@ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly -f values.yaml
 ```
 
+## Upgrading from chart 1.11.1
+
+Update overrides under `client.config` and `seedClient.config` to use the paths dfdaemon reads:
+
+| Old path | New path |
+| --- | --- |
+| `proxy.basicAuth`, `proxy.caCert`, `proxy.caKey`, `proxy.ip` | `proxy.server.basicAuth`, `proxy.server.caCert`, `proxy.server.caKey`, `proxy.server.ip` |
+| `proxy.cert` | `proxy.registryMirror.cert` |
+| `storage.ip`, `health.ip`, `metrics.ip`, `stats.ip` | `storage.server.ip`, `health.server.ip`, `metrics.server.ip`, `stats.server.ip` |
+| `download.server.requestbufferSize`, `upload.server.requestbufferSize` | `download.server.requestBufferSize`, `upload.server.requestBufferSize` |
+
+Remove `scheduler.enableBackToSource`; dfdaemon does not read it. To disable fallback for proxied downloads, set `proxy.disableBackToSource: true`.
+
+Pass an updated values file instead of using `--reuse-values`, which can retain the outdated keys and omit the corrected defaults. The client now uses the chart's download and upload request buffer sizes (20 and 1000) instead of falling back to dfdaemon's default of 50 for both.
+
 ## Uninstall
 
 Uninstall the `dragonfly` deployment:
@@ -144,8 +159,8 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.download.concurrentPieceCount | int | `8` | Number of pieces downloaded concurrently. |
 | client.config.download.pieceTimeout | string | `"360s"` | Timeout for downloading a piece from the source. |
 | client.config.download.protocol | string | `"tcp"` | Protocol peers use to download pieces, tcp or quic. A parent announces it so that downstream peers use the same one. QUIC suits high-bandwidth, long-RTT or lossy networks, TCP suits low-RTT LAN environments. |
+| client.config.download.server.requestBufferSize | int | `20` | Capacity of the request queue of the download gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | client.config.download.server.requestRateLimit | int | `50` | Maximum requests per second on the download gRPC server, across all connections. |
-| client.config.download.server.requestbufferSize | int | `20` | Capacity of the request queue of the download gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | client.config.download.server.socketPath | string | `"/var/run/dragonfly/dfdaemon.sock"` | Unix socket path of the download gRPC server. |
 | client.config.dynconfig.refreshInterval | string | `"5m"` | Interval at which the dynamic configuration is refreshed from the manager. |
 | client.config.gc.interval | string | `"900s"` | Interval between garbage collections. |
@@ -154,7 +169,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.gc.policy.persistentCacheTaskTTL | string | `"24h"` | Default TTL of persistent cache tasks whose DownloadPersistentTask request sets none. |
 | client.config.gc.policy.persistentTaskTTL | string | `"24h"` | Default TTL of persistent tasks whose DownloadPersistentTask request sets none. |
 | client.config.gc.policy.taskTTL | string | `"720h"` | Time a task is kept after its last access. |
-| client.config.health.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
+| client.config.health.server.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
 | client.config.health.server.port | int | `4003` | Port of the health server. |
 | client.config.host | object | `{"idc":"","ip":null,"location":"","schedulerClusterID":1}` | Host information announced to the scheduler. |
 | client.config.host.idc | string | `""` | IDC of the host. |
@@ -163,28 +178,27 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.host.schedulerClusterID | int | `1` | ID of the scheduler cluster to join. When set, idc, location, hostname and ip are ignored when listing schedulers from the manager. The manager creates a cluster with ID 1 by default. |
 | client.config.key | string | `nil` | Client key file path for mTLS to the scheduler. |
 | client.config.log.level | string | `"info"` | Log level, one of trace, debug, info, warn or error. |
-| client.config.metrics.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
+| client.config.metrics.server.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
 | client.config.metrics.server.port | int | `4002` | Port of the metrics server. |
 | client.config.network.enableIPv6 | bool | `false` | Enable IPv6 networking. |
-| client.config.proxy.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
-| client.config.proxy.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
-| client.config.proxy.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
-| client.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
-| client.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | client.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | client.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | client.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | client.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
 | client.config.proxy.registryMirror.addr | string | `"https://index.docker.io"` | Default upstream registry of the registry mirror served by the proxy. A client selects another registry per request with the X-Dragonfly-Registry header. |
+| client.config.proxy.registryMirror.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.registryMirror.enableTaskIDBasedBlobDigest | bool | `true` | Derive the task ID of OCI blob URLs (/v2/<name>/blobs/sha256:<digest>) from the blob digest instead of the full URL, so that the same blob pulled from different registries shares one task and is downloaded and stored once. |
 | client.config.proxy.rules | list | `[{"regex":"blobs/sha256.*","schedulingPolicy":"auto"},{"regex":"manifests/sha256.*","schedulingPolicy":"always"}]` | Proxy rules, the first rule whose regex matches the request URL applies. regex is matched against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL. filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS, OSS, OBS and COS URLs that differ only in Signature and Expires share one task. schedulingPolicy is auto or always, auto downloads files or ranges no larger than 16MiB straight from the source, always goes through the scheduler so that even small artifacts such as OCI manifests are shared between peers. Per request, the X-Dragonfly-Use-P2P header forces P2P for URLs that match no rule and X-Dragonfly-Scheduling-Policy overrides the matched schedulingPolicy. |
+| client.config.proxy.server.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
+| client.config.proxy.server.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
+| client.config.proxy.server.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
+| client.config.proxy.server.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | client.config.proxy.server.port | int | `4001` | Port of the HTTP proxy server. |
 | client.config.proxy.server.requestRateLimit | int | `50` | Maximum requests per second on the HTTP proxy. |
 | client.config.scheduler.announceInterval | string | `"5m"` | Interval at which the peer announces itself to the scheduler, including CPU, memory and other host information used for scheduling. |
-| client.config.scheduler.enableBackToSource | bool | `true` | Download from the source when scheduling fails. |
 | client.config.scheduler.maxScheduleCount | int | `5` | Maximum number of scheduling rounds per download. |
-| client.config.scheduler.scheduleTimeout | string | `"3h"` | Timeout for a scheduling interaction with the scheduler. It covers the scheduler response and the pieces the peer downloads and reports back during scheduling. On timeout dfdaemon downloads from the source when enableBackToSource is true, otherwise the download fails. Set it above the longest expected interaction, or TokioStreamElapsed errors appear even though the scheduler is healthy. |
+| client.config.scheduler.scheduleTimeout | string | `"3h"` | Timeout for a scheduling interaction with the scheduler. It covers the scheduler response and the pieces the peer downloads and reports back during scheduling. Set it above the longest expected interaction, or TokioStreamElapsed errors appear even though the scheduler is healthy. |
 | client.config.server.adaptiveRateLimit | object | `{"bucketCount":50,"bucketInterval":"200ms","collectInterval":"3s","cpuThreshold":100,"memoryThreshold":90,"shedCooldown":"5s"}` | BBR-inspired adaptive rate limiter for the download and upload gRPC servers. When CPU or memory usage exceeds the thresholds, capacity is estimated as max_pass × min_rt × bucket_count / 1000 and requests beyond the in-flight estimate are shed, with a cooldown against oscillation. |
 | client.config.server.adaptiveRateLimit.bucketCount | int | `50` | Number of time buckets in the rolling window. |
 | client.config.server.adaptiveRateLimit.bucketInterval | string | `"200ms"` | Duration of each time bucket. |
@@ -193,12 +207,12 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.server.adaptiveRateLimit.memoryThreshold | int | `90` | Memory usage percentage above which the system counts as overloaded. 100 ignores memory usage. |
 | client.config.server.adaptiveRateLimit.shedCooldown | string | `"5s"` | Duration to keep shedding requests after the first drop, preventing oscillation. |
 | client.config.server.pluginDir | string | `"/usr/local/lib/dragonfly/plugins/dfdaemon/"` | Directory to store plugins. |
-| client.config.stats.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
+| client.config.stats.server.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
 | client.config.stats.server.port | int | `4004` | Port of the stats server. |
 | client.config.storage.dir | string | `"/var/lib/dragonfly/"` | Directory for task metadata and content. |
-| client.config.storage.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | client.config.storage.keep | bool | `true` | Keep task metadata and content across dfdaemon restarts. |
 | client.config.storage.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
+| client.config.storage.server.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | client.config.storage.server.quicPort | int | `4006` | Port of the QUIC storage server, which serves pieces to other peers. |
 | client.config.storage.server.tcpPort | int | `4005` | Port of the TCP storage server, which serves pieces to other peers. |
 | client.config.storage.writeBufferSize | int | `2097152` | Buffer size for writing pieces to disk. |
@@ -218,8 +232,8 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.upload.server.ip | string | `nil` | IP address the upload gRPC server listens on. Empty listens on all interfaces. |
 | client.config.upload.server.key | string | `nil` | Server key file path for mTLS. |
 | client.config.upload.server.port | int | `4000` | Port of the upload gRPC server, which serves pieces to other peers. |
+| client.config.upload.server.requestBufferSize | int | `1000` | Capacity of the request queue of the upload gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | client.config.upload.server.requestRateLimit | int | `200` | Maximum requests per second on the upload gRPC server, across all connections. |
-| client.config.upload.server.requestbufferSize | int | `1000` | Capacity of the request queue of the upload gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | client.daemonsetAnnotations | object | `{}` | DaemonSet annotations. |
 | client.dfinit.config.console | bool | `true` | Print logs to the console instead of the log files. |
 | client.dfinit.config.containerRuntime.containerd.configPath | string | `"/etc/containerd/config.toml"` | configPath is the path of containerd configuration file. When registry.config_path is set in it, as on AKS and EKS, dfinit only writes hosts.toml under that directory, which containerd reloads without a restart. Otherwise dfinit sets config_path to /etc/containerd/certs.d in this file and containerd is restarted once. |
@@ -617,8 +631,8 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.download.concurrentPieceCount | int | `8` | Number of pieces downloaded concurrently. |
 | seedClient.config.download.pieceTimeout | string | `"40s"` | Timeout for downloading a piece from the source. |
 | seedClient.config.download.protocol | string | `"tcp"` | Protocol peers use to download pieces, tcp or quic. A parent announces it so that downstream peers use the same one. QUIC suits high-bandwidth, long-RTT or lossy networks, TCP suits low-RTT LAN environments. |
+| seedClient.config.download.server.requestBufferSize | int | `50` | Capacity of the request queue of the download gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | seedClient.config.download.server.requestRateLimit | int | `400` | Maximum requests per second on the download gRPC server, across all connections. |
-| seedClient.config.download.server.requestbufferSize | int | `50` | Capacity of the request queue of the download gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | seedClient.config.download.server.socketPath | string | `"/var/run/dragonfly/dfdaemon.sock"` | Unix socket path of the download gRPC server. |
 | seedClient.config.dynconfig.refreshInterval | string | `"1m"` | Interval at which the dynamic configuration is refreshed from the manager. |
 | seedClient.config.gc.interval | string | `"900s"` | Interval between garbage collections. |
@@ -627,7 +641,7 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.gc.policy.persistentCacheTaskTTL | string | `"24h"` | Default TTL of persistent cache tasks whose DownloadPersistentTask request sets none. |
 | seedClient.config.gc.policy.persistentTaskTTL | string | `"24h"` | Default TTL of persistent tasks whose DownloadPersistentTask request sets none. |
 | seedClient.config.gc.policy.taskTTL | string | `"720h"` | Time a task is kept after its last access. |
-| seedClient.config.health.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
+| seedClient.config.health.server.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
 | seedClient.config.health.server.port | int | `4003` | Port of the health server. |
 | seedClient.config.host | object | `{"idc":"","ip":null,"location":"","schedulerClusterID":1}` | Host information announced to the scheduler. |
 | seedClient.config.host.idc | string | `""` | IDC of the host. |
@@ -636,27 +650,27 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.host.schedulerClusterID | int | `1` | ID of the scheduler cluster to join. When set, idc, location, hostname and ip are ignored when listing schedulers from the manager. The manager creates a cluster with ID 1 by default. |
 | seedClient.config.key | string | `nil` | Client key file path for mTLS to the scheduler. |
 | seedClient.config.log.level | string | `"info"` | Log level, one of trace, debug, info, warn or error. |
-| seedClient.config.metrics.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
+| seedClient.config.metrics.server.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
 | seedClient.config.metrics.server.port | int | `4002` | Port of the metrics server. |
 | seedClient.config.network.enableIPv6 | bool | `false` | Enable IPv6 networking. |
-| seedClient.config.proxy.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
-| seedClient.config.proxy.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
-| seedClient.config.proxy.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
-| seedClient.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
-| seedClient.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | seedClient.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | seedClient.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | seedClient.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | seedClient.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
 | seedClient.config.proxy.registryMirror.addr | string | `"https://index.docker.io"` | Default upstream registry of the registry mirror served by the proxy. A client selects another registry per request with the X-Dragonfly-Registry header. |
+| seedClient.config.proxy.registryMirror.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.registryMirror.enableTaskIDBasedBlobDigest | bool | `true` | Derive the task ID of OCI blob URLs (/v2/<name>/blobs/sha256:<digest>) from the blob digest instead of the full URL, so that the same blob pulled from different registries shares one task and is downloaded and stored once. |
 | seedClient.config.proxy.rules | list | `[{"regex":"blobs/sha256.*","schedulingPolicy":"auto"},{"regex":"manifests/sha256.*","schedulingPolicy":"always"}]` | Proxy rules, the first rule whose regex matches the request URL applies. regex is matched against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL. filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS, OSS, OBS and COS URLs that differ only in Signature and Expires share one task. schedulingPolicy is auto or always, auto downloads files or ranges no larger than 16MiB straight from the source, always goes through the scheduler so that even small artifacts such as OCI manifests are shared between peers. Per request, the X-Dragonfly-Use-P2P header forces P2P for URLs that match no rule and X-Dragonfly-Scheduling-Policy overrides the matched schedulingPolicy. |
+| seedClient.config.proxy.server.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
+| seedClient.config.proxy.server.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
+| seedClient.config.proxy.server.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
+| seedClient.config.proxy.server.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | seedClient.config.proxy.server.port | int | `4001` | Port of the HTTP proxy server. |
 | seedClient.config.proxy.server.requestRateLimit | int | `400` | Maximum requests per second on the HTTP proxy. |
 | seedClient.config.scheduler.announceInterval | string | `"1m"` | Interval at which the peer announces itself to the scheduler, including CPU, memory and other host information used for scheduling. |
 | seedClient.config.scheduler.maxScheduleCount | int | `5` | Maximum number of scheduling rounds per download. |
-| seedClient.config.scheduler.scheduleTimeout | string | `"3h"` | Timeout for a scheduling interaction with the scheduler. It covers the scheduler response and the pieces the peer downloads and reports back during scheduling. On timeout dfdaemon downloads from the source when enableBackToSource is true, otherwise the download fails. Set it above the longest expected interaction, or TokioStreamElapsed errors appear even though the scheduler is healthy. |
+| seedClient.config.scheduler.scheduleTimeout | string | `"3h"` | Timeout for a scheduling interaction with the scheduler. It covers the scheduler response and the pieces the peer downloads and reports back during scheduling. Set it above the longest expected interaction, or TokioStreamElapsed errors appear even though the scheduler is healthy. |
 | seedClient.config.seedPeer.enable | bool | `true` | Register this dfdaemon as a seed peer. |
 | seedClient.config.seedPeer.type | string | `"super"` | Seed peer type, one of super, strong or weak. |
 | seedClient.config.server.adaptiveRateLimit | object | `{"bucketCount":50,"bucketInterval":"200ms","collectInterval":"3s","cpuThreshold":100,"memoryThreshold":90,"shedCooldown":"5s"}` | BBR-inspired adaptive rate limiter for the download and upload gRPC servers. When CPU or memory usage exceeds the thresholds, capacity is estimated as max_pass × min_rt × bucket_count / 1000 and requests beyond the in-flight estimate are shed, with a cooldown against oscillation. |
@@ -667,12 +681,12 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.server.adaptiveRateLimit.memoryThreshold | int | `90` | Memory usage percentage above which the system counts as overloaded. 100 ignores memory usage. |
 | seedClient.config.server.adaptiveRateLimit.shedCooldown | string | `"5s"` | Duration to keep shedding requests after the first drop, preventing oscillation. |
 | seedClient.config.server.pluginDir | string | `"/usr/local/lib/dragonfly/plugins/dfdaemon/"` | Directory to store plugins. |
-| seedClient.config.stats.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
+| seedClient.config.stats.server.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
 | seedClient.config.stats.server.port | int | `4004` | Port of the stats server. |
 | seedClient.config.storage.dir | string | `"/var/lib/dragonfly/"` | Directory for task metadata and content. |
-| seedClient.config.storage.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | seedClient.config.storage.keep | bool | `true` | Keep task metadata and content across dfdaemon restarts. |
 | seedClient.config.storage.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
+| seedClient.config.storage.server.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | seedClient.config.storage.server.quicPort | int | `4006` | Port of the QUIC storage server, which serves pieces to other peers. |
 | seedClient.config.storage.server.tcpPort | int | `4005` | Port of the TCP storage server, which serves pieces to other peers. |
 | seedClient.config.storage.writeBufferSize | int | `2097152` | Buffer size for writing pieces to disk. |
@@ -691,8 +705,8 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.upload.server.ip | string | `nil` | IP address the upload gRPC server listens on. Empty listens on all interfaces. |
 | seedClient.config.upload.server.key | string | `nil` | Server key file path for mTLS. |
 | seedClient.config.upload.server.port | int | `4000` | Port of the upload gRPC server, which serves pieces to other peers. |
+| seedClient.config.upload.server.requestBufferSize | int | `50` | Capacity of the request queue of the upload gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | seedClient.config.upload.server.requestRateLimit | int | `400` | Maximum requests per second on the upload gRPC server, across all connections. |
-| seedClient.config.upload.server.requestbufferSize | int | `50` | Capacity of the request queue of the upload gRPC server. When it is full, new requests fail with RESOURCE_EXHAUSTED. |
 | seedClient.dynconfig | object | `{"clientConfig":{},"scheduler":{"addr":"","addrs":[]},"seedClientConfig":{}}` | Local dynamic configuration (dynconfig.yaml), delivered as a ConfigMap next to dfdaemon.yaml. It is used only without a manager, that is when manager.enable is false and externalManager.host is empty, and refreshed every seedClient.config.dynconfig.refreshInterval. |
 | seedClient.dynconfig.clientConfig | object | `{}` | Block list for normal peers, e.g. { blockList: { task: { download: { applications: [], urls: [], tags: [], priorities: [] } } } }. |
 | seedClient.dynconfig.scheduler.addr | string | `""` | Scheduler headless Service address with port, resolved via DNS to every scheduler IP. Empty defaults to the scheduler Service of this chart. |
