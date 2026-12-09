@@ -16,9 +16,9 @@ data:
     server:
 {{ toYaml .Values.client.config.server | indent 6 }}
     download:
-{{ toYaml .Values.client.config.download | indent 6 }}
+{{ include "dragonfly.dfdaemon.requestBufferSize" .Values.client.config.download | indent 6 }}
     upload:
-{{ toYaml .Values.client.config.upload | indent 6 }}
+{{ include "dragonfly.dfdaemon.requestBufferSize" .Values.client.config.upload | indent 6 }}
     {{- if .Values.manager.enable }}
     manager:
       addr: http://{{ template "dragonfly.manager.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.manager.grpcPort }}
@@ -27,21 +27,21 @@ data:
       addr: http://{{ .Values.externalManager.host }}:{{ .Values.externalManager.grpcPort }}
     {{- end }}
     scheduler:
-{{ toYaml .Values.client.config.scheduler | indent 6 }}
+{{ include "dragonfly.dfdaemon.scheduler" .Values.client.config.scheduler | indent 6 }}
     dynconfig:
 {{ toYaml .Values.client.config.dynconfig | indent 6 }}
     storage:
-{{ toYaml .Values.client.config.storage | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.client.config.storage | indent 6 }}
     gc:
 {{ toYaml .Values.client.config.gc | indent 6 }}
     proxy:
-{{ toYaml .Values.client.config.proxy | indent 6 }}
+{{ include "dragonfly.dfdaemon.proxy" .Values.client.config.proxy | indent 6 }}
     health:
-{{ toYaml .Values.client.config.health | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.client.config.health | indent 6 }}
     metrics:
-{{ toYaml .Values.client.config.metrics | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.client.config.metrics | indent 6 }}
     stats:
-{{ toYaml .Values.client.config.stats | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.client.config.stats | indent 6 }}
     tracing:
 {{ toYaml .Values.client.config.tracing | indent 6 }}
     backend:

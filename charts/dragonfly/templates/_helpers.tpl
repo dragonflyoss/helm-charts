@@ -225,3 +225,92 @@ Return the proper image name (for the injector image)
 {{- define "injector.image" -}}
 {{- include "common.images.image" ( dict "imageRoot" .Values.injector.image "global" .Values.global ) -}}
 {{- end -}}
+
+{{/*
+Normalize a dfdaemon download or upload section so server.requestbufferSize is
+rendered as server.requestBufferSize (the camelCase key dfdaemon reads).
+If server.requestBufferSize is already explicitly set, it takes precedence.
+*/}}
+{{- define "dragonfly.dfdaemon.requestBufferSize" -}}
+{{- $section := deepCopy . -}}
+{{- if and (kindIs "map" $section) (hasKey $section "server") (kindIs "map" $section.server) -}}
+  {{- $server := $section.server -}}
+  {{- if hasKey $server "requestbufferSize" -}}
+    {{- if or (not (hasKey $server "requestBufferSize")) (kindIs "invalid" (index $server "requestBufferSize")) -}}
+      {{- $_ := set $server "requestBufferSize" (index $server "requestbufferSize") -}}
+    {{- end -}}
+    {{- $_ := unset $server "requestbufferSize" -}}
+  {{- end -}}
+{{- end -}}
+{{- toYaml $section -}}
+{{- end -}}
+
+{{/*
+Normalize a dfdaemon scheduler section by dropping enableBackToSource, which
+dfdaemon does not define.
+*/}}
+{{- define "dragonfly.dfdaemon.scheduler" -}}
+{{- $scheduler := deepCopy . -}}
+{{- if kindIs "map" $scheduler -}}
+  {{- $_ := unset $scheduler "enableBackToSource" -}}
+{{- end -}}
+{{- toYaml $scheduler -}}
+{{- end -}}
+
+{{/*
+Normalize a dfdaemon storage, health, metrics, or stats section so top-level ip
+is rendered under server.ip (where dfdaemon reads it).
+If server.ip is already explicitly set, it takes precedence.
+*/}}
+{{- define "dragonfly.dfdaemon.serverIp" -}}
+{{- $section := deepCopy . -}}
+{{- if and (kindIs "map" $section) (hasKey $section "ip") -}}
+  {{- $server := dict -}}
+  {{- if and (hasKey $section "server") (kindIs "map" $section.server) -}}
+    {{- $server = $section.server -}}
+  {{- end -}}
+  {{- if or (not (hasKey $server "ip")) (kindIs "invalid" (index $server "ip")) -}}
+    {{- $_ := set $server "ip" (index $section "ip") -}}
+  {{- end -}}
+  {{- $_ := set $section "server" $server -}}
+  {{- $_ := unset $section "ip" -}}
+{{- end -}}
+{{- toYaml $section -}}
+{{- end -}}
+
+{{/*
+Normalize a dfdaemon proxy section so top-level ip, caCert, caKey, basicAuth
+are rendered under proxy.server.* and top-level cert is rendered under
+proxy.registryMirror.cert (where dfdaemon reads them).
+Values already set at the native dfdaemon paths take precedence.
+*/}}
+{{- define "dragonfly.dfdaemon.proxy" -}}
+{{- $proxy := deepCopy . -}}
+{{- if kindIs "map" $proxy -}}
+  {{- range $key := list "basicAuth" "caCert" "caKey" "ip" -}}
+    {{- if hasKey $proxy $key -}}
+      {{- $server := dict -}}
+      {{- if and (hasKey $proxy "server") (kindIs "map" $proxy.server) -}}
+        {{- $server = $proxy.server -}}
+      {{- end -}}
+      {{- if or (not (hasKey $server $key)) (kindIs "invalid" (index $server $key)) -}}
+        {{- $_ := set $server $key (index $proxy $key) -}}
+      {{- end -}}
+      {{- $_ := set $proxy "server" $server -}}
+      {{- $_ := unset $proxy $key -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if hasKey $proxy "cert" -}}
+    {{- $mirror := dict -}}
+    {{- if and (hasKey $proxy "registryMirror") (kindIs "map" $proxy.registryMirror) -}}
+      {{- $mirror = $proxy.registryMirror -}}
+    {{- end -}}
+    {{- if or (not (hasKey $mirror "cert")) (kindIs "invalid" (index $mirror "cert")) -}}
+      {{- $_ := set $mirror "cert" (index $proxy "cert") -}}
+    {{- end -}}
+    {{- $_ := set $proxy "registryMirror" $mirror -}}
+    {{- $_ := unset $proxy "cert" -}}
+  {{- end -}}
+{{- end -}}
+{{- toYaml $proxy -}}
+{{- end -}}

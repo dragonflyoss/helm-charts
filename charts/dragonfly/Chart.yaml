@@ -3,7 +3,7 @@ name: dragonfly
 description: Dragonfly is an intelligent P2P based image and file distribution system
 icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
 type: application
-version: 1.11.1
+version: 1.11.2
 appVersion: 2.5.5
 keywords:
   - dragonfly
@@ -27,8 +27,7 @@ sources:
 
 annotations:
   artifacthub.io/changes: |
-    - Bump Dragonfly to v2.5.5-rc.0 and Dragonfly Client to v1.5.15.
-    - Add `scheduler.config.cache` and `proxy.manifestTagCache` of the client and the seed client.
+    - Render client and seedClient config values at the paths dfdaemon actually reads.
   artifacthub.io/links: |
     - name: Chart Source
       url: https://github.com/dragonflyoss/helm-charts
