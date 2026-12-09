@@ -16,9 +16,9 @@ data:
     server:
 {{ toYaml .Values.seedClient.config.server | indent 6 }}
     download:
-{{ toYaml .Values.seedClient.config.download | indent 6 }}
+{{ include "dragonfly.dfdaemon.requestBufferSize" .Values.seedClient.config.download | indent 6 }}
     upload:
-{{ toYaml .Values.seedClient.config.upload | indent 6 }}
+{{ include "dragonfly.dfdaemon.requestBufferSize" .Values.seedClient.config.upload | indent 6 }}
     {{- if .Values.manager.enable }}
     manager:
       addr: http://{{ template "dragonfly.manager.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}:{{ .Values.manager.grpcPort }}
@@ -27,23 +27,23 @@ data:
       addr: http://{{ .Values.externalManager.host }}:{{ .Values.externalManager.grpcPort }}
     {{- end }}
     scheduler:
-{{ toYaml .Values.seedClient.config.scheduler | indent 6 }}
+{{ include "dragonfly.dfdaemon.scheduler" .Values.seedClient.config.scheduler | indent 6 }}
     seedPeer:
 {{ toYaml .Values.seedClient.config.seedPeer | indent 6 }}
     dynconfig:
 {{ toYaml .Values.seedClient.config.dynconfig | indent 6 }}
     storage:
-{{ toYaml .Values.seedClient.config.storage | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.seedClient.config.storage | indent 6 }}
     gc:
 {{ toYaml .Values.seedClient.config.gc | indent 6 }}
     proxy:
-{{ toYaml .Values.seedClient.config.proxy | indent 6 }}
+{{ include "dragonfly.dfdaemon.proxy" .Values.seedClient.config.proxy | indent 6 }}
     health:
-{{ toYaml .Values.seedClient.config.health | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.seedClient.config.health | indent 6 }}
     metrics:
-{{ toYaml .Values.seedClient.config.metrics | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.seedClient.config.metrics | indent 6 }}
     stats:
-{{ toYaml .Values.seedClient.config.stats | indent 6 }}
+{{ include "dragonfly.dfdaemon.serverIp" .Values.seedClient.config.stats | indent 6 }}
     tracing:
 {{ toYaml .Values.seedClient.config.tracing | indent 6 }}
     backend:

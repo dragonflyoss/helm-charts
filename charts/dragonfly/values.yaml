@@ -1520,7 +1520,8 @@ client:
       scheduleTimeout: 3h
       # -- Maximum number of scheduling rounds per download.
       maxScheduleCount: 5
-      # -- Download from the source when scheduling fails.
+      # -- Deprecated: dfdaemon does not define scheduler.enableBackToSource; kept for backward
+      # compatibility and omitted from the rendered dfdaemon.yaml.
       enableBackToSource: true
     # -- (string) CA certificate file path for mTLS to the scheduler. Empty connects in plaintext.
     caCert: null
