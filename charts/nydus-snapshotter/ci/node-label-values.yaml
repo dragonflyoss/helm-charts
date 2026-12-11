@@ -1,0 +1,17 @@
+# Chart-testing (ct lint/install) values: install with the node label and the kube_secret source.
+resources:
+  requests:
+    cpu: '0'
+    memory: '0'
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+config:
+  keychain:
+    kube_secret:
+      enable: true
+  installer:
+    node_label:
+      enable: true

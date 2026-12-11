@@ -1,0 +1,107 @@
+{{- if dig "installer" "node_label" "enable" false .Values.config }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+  namespace: {{ include "nydus-snapshotter.namespace" . | quote }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter-uninstall
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter-uninstall
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  verbs:
+  - list
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter-uninstall
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+subjects:
+- kind: ServiceAccount
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+  namespace: {{ include "nydus-snapshotter.namespace" . | quote }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+  namespace: {{ include "nydus-snapshotter.namespace" . | quote }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter-uninstall
+  annotations:
+    helm.sh/hook: post-delete
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: {{ template "nydus-snapshotter.fullname" . }}
+        component: nydus-snapshotter-uninstall
+    spec:
+      serviceAccountName: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+      restartPolicy: Never
+      {{- with .Values.uninstall.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.image.pullSecrets | default .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: uninstall
+        image: {{ template "nydus-snapshotter.image" . }}
+        imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
+        args:
+        - uninstall
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65534
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+{{- end }}

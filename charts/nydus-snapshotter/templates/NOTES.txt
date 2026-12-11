@@ -1,8 +1,79 @@
-Thank you for installing {{ .Chart.Name }}.
+nydus-snapshotter {{ .Values.image.tag | default .Chart.AppVersion }} is being installed on every node by the DaemonSet
+{{ include "nydus-snapshotter.namespace" . }}/{{ template "nydus-snapshotter.fullname" . }}.
 
-Your release is named {{ .Release.Name }}.
+The snapshotter runs as the host systemd unit nydus-snapshotter-v3.service, never in a Pod. The
+DaemonSet copies the binaries, the unit and
+/etc/nydus-snapshotter/ from its image and ConfigMap to the host and restarts the snapshotter when a file
+changed. It then keeps /etc/nydus-snapshotter/ in sync with the ConfigMap, without a restart
+{{- if dig "keychain" "kube_secret" "enable" false .Values.config }}, and
+/run/nydus-snapshotter/kubernetes/ with its service account token{{ end }}. Check a node with:
 
-To learn more about the release, try:
+  systemctl status nydus-snapshotter-v3.service
 
-  $ helm status {{ .Release.Name }}
-  $ helm get all {{ .Release.Name }}
+1. Configure containerd on every node. This chart never edits containerd's config or restarts
+   containerd. Once the snapshotter is active on a node, drain it, merge the snippet for its
+   containerd version into /etc/containerd/config.toml and restart containerd. A node pointed at
+   the snapshotter before it is installed there cannot start the installer Pod, so new nodes join
+   with overlayfs first or carry the unit in their image. A node that ran the v2 nydus
+   snapshotter is drained or reimaged, never reconfigured in place.
+
+   containerd 1.6, config version 2:
+
+     [proxy_plugins.nydus]
+       type = "snapshot"
+       address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+       [proxy_plugins.nydus.exports]
+         root = "/var/lib/nydus-snapshotter"
+
+     [plugins."io.containerd.grpc.v1.cri".containerd]
+       snapshotter = "nydus"
+       disable_snapshot_annotations = false
+
+   containerd 2.x, config version 3:
+
+     [proxy_plugins.nydus]
+       type = "snapshot"
+       address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+       [proxy_plugins.nydus.exports]
+         root = "/var/lib/nydus-snapshotter"
+         enable_remote_snapshot_annotations = "true"
+
+     [plugins."io.containerd.cri.v1.images"]
+       snapshotter = "nydus"
+       disable_snapshot_annotations = false
+
+   exports.root lets kubelet's imagefs eviction find the snapshotter's filesystem, and
+   disable_snapshot_annotations = false passes the image reference and layer annotations the
+   snapshotter needs.
+
+2. Add config.cgroup.memory_max ({{ dig "cgroup" "memory_max" "" .Values.config }}), the memory of every nydus daemon, to
+   kubelet's systemReserved. The daemons run outside kubepods.slice, so without it kubelet evicts
+   Pods for memory they do not use.
+{{- if dig "installer" "node_label" "enable" false .Values.config }}
+
+3. Select the nodes whose containerd has loaded the snapshotter with the label the installer keeps
+   on them, in a Pod or a RuntimeClass:
+
+     nodeSelector:
+       d7y.io/nydus-snapshotter: "true"
+
+   config.installer.node_label.enable grants the ServiceAccount
+   {{ include "nydus-snapshotter.namespace" . }}/{{ template "nydus-snapshotter.fullname" . }} get and patch on every node.
+{{- end }}
+{{- if dig "keychain" "kube_secret" "enable" false .Values.config }}
+
+{{ if dig "installer" "node_label" "enable" false .Values.config }}4{{ else }}3{{ end }}. config.keychain.kube_secret.enable grants the ServiceAccount
+   {{ include "nydus-snapshotter.namespace" . }}/{{ template "nydus-snapshotter.fullname" . }} list and watch on every secret in the
+   cluster, and every node holds its token. Audit it.
+{{- end }}
+
+To uninstall, helm uninstall removes the DaemonSet and leaves the snapshotter running on every
+node by design
+{{- if dig "installer" "node_label" "enable" false .Values.config }}, and its post-delete hook removes the node label{{ end }}.
+Then on each node drain it, revert containerd's config, restart containerd and run:
+
+  systemctl disable --now nydus-snapshotter-v3.service
+  systemctl stop system-nydusd.slice
+
+and remove the paths listed in
+https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#paths.
