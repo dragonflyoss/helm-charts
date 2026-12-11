@@ -1,6 +1,4 @@
 {{- if dig "installer" "node_label" "enable" false .Values.config }}
-# An installer that stops keeps the label of its node, so a rollout does not take it away. This
-# post-delete hook removes it from every node on helm uninstall, with a ServiceAccount of its own.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -73,7 +71,6 @@ metadata:
 spec:
   activeDeadlineSeconds: 300
   backoffLimit: 3
-  # A Job that failed stays for its logs, then goes.
   ttlSecondsAfterFinished: 3600
   template:
     metadata:
@@ -83,8 +80,6 @@ spec:
     spec:
       serviceAccountName: {{ template "nydus-snapshotter.uninstall.fullname" . }}
       restartPolicy: Never
-      # Unlike the DaemonSet it runs on any one node and must not tolerate every taint, or it could
-      # be bound to a node that is not ready and never run.
       {{- with .Values.uninstall.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
@@ -102,7 +97,6 @@ spec:
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
         securityContext:
-          # It only calls the API server, so it needs nothing of the host.
           runAsNonRoot: true
           runAsUser: 65534
           allowPrivilegeEscalation: false

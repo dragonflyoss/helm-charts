@@ -10,8 +10,6 @@ metadata:
     component: nydus-snapshotter
 rules:
 {{- if dig "keychain" "kube_secret" "enable" false .Values.config }}
-# RBAC cannot narrow secrets by type or label, so this reads every secret in the cluster. List and
-# watch feed the snapshotter's informer, and there is deliberately no get.
 - apiGroups:
   - ""
   resources:
@@ -21,8 +19,6 @@ rules:
   - watch
 {{- end }}
 {{- if dig "installer" "node_label" "enable" false .Values.config }}
-# RBAC cannot narrow nodes to the Pod's own, so this patches every node. The installer reads its node
-# and patches its label.
 - apiGroups:
   - ""
   resources:

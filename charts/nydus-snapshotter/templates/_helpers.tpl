@@ -31,8 +31,7 @@ We truncate at 63 chars because some Kubernetes name fields are limited to this 
 {{- end -}}
 
 {{/*
-Return the name of the post-delete hook objects. The fullname is cut first, so the name and the
-job-name label Kubernetes derives from it stay within 63 characters.
+Return the name of the post-delete hook objects.
 */}}
 {{- define "nydus-snapshotter.uninstall.fullname" -}}
 {{- printf "%s-uninstall" (include "nydus-snapshotter.fullname" . | trunc 53 | trimSuffix "-") -}}
@@ -71,9 +70,7 @@ Return the proper image name (for the nydus-snapshotter installer image)
 {{- end -}}
 
 {{/*
-Return the ConfigMap key of the hosts.toml of a certs.d host. ConfigMap keys allow only
-alphanumerics, '-', '_' and '.', so any other character of the host, such as the ':' before
-a port, becomes '_'. The volume items map the key back to certs.d/<host>/hosts.toml.
+Return the ConfigMap key of the hosts.toml of a certs.d host.
 {{ include "nydus-snapshotter.certs.key" "registry.example.com:5000" }}
 */}}
 {{- define "nydus-snapshotter.certs.key" -}}

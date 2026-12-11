@@ -13,7 +13,6 @@ metadata:
     component: nydus-snapshotter
 data:
   config.yaml: |
-    # Installed to /etc/nydus-snapshotter/config.yaml by the nydus-snapshotter chart.
 {{ toYaml .Values.config | indent 4 }}
   {{- range $host, $hostsToml := .Values.certs }}
   {{ include "nydus-snapshotter.certs.key" $host }}: |

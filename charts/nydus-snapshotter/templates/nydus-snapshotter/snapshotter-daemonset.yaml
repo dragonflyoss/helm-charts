@@ -31,20 +31,13 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       annotations:
-        # The installer copies ConfigMap changes to the host every sync interval without a restart;
-        # rolling the Pods on a change restarts the snapshotter only when non-hot-reloaded keys changed.
         checksum/config: {{ include (print $.Template.BasePath "/nydus-snapshotter/snapshotter-configmap.yaml") . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
     spec:
       serviceAccountName: {{ template "nydus-snapshotter.fullname" . }}
-      # Only the kube_secret source and the node label need the token, which the installer reads at
-      # config.installer.service_account_path, the path a token is automounted at.
       automountServiceAccountToken: {{ or (dig "keychain" "kube_secret" "enable" false .Values.config) (dig "installer" "node_label" "enable" false .Values.config) }}
-      # The Pod must not depend on the CNI, whose Pods depend on the snapshotter. It reaches the API
-      # server by KUBERNETES_SERVICE_HOST, so it uses the node's resolver instead of the cluster DNS,
-      # which runs on the CNI too.
       hostNetwork: true
       dnsPolicy: Default
       {{- with .Values.nodeSelector | default .Values.global.nodeSelector }}
@@ -69,16 +62,11 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      # No lifecycle hooks: deleting the Pod never stops or uninstalls the snapshotter, and the
-      # installer never edits containerd's config or restarts containerd.
       containers:
       - name: installer
         image: {{ template "nydus-snapshotter.image" . }}
         imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
-        # The image runs `nydus-snapshotter install` by default, taking its settings from the
-        # installer section of the config mounted below.
         env:
-        # The node the installer labels with config.installer.node_label.enable.
         - name: NODE_NAME
           valueFrom:
             fieldRef:
@@ -86,22 +74,15 @@ spec:
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
         securityContext:
-          # Writes /usr/local/bin, /opt, /etc and /run on the host and drives the host systemd.
           privileged: true
         volumeMounts:
-        # HostToContainer lets unmounts on the host, such as a stopped nydus daemon's FUSE mount,
-        # propagate into the Pod instead of being pinned by its copy of the host mounts.
         - name: host-root
           mountPath: /host
           mountPropagation: HostToContainer
-        # The installer reaches the host systemd over the system bus, falling back to
-        # /run/systemd/private as root.
         - name: dbus
           mountPath: /run/dbus
         - name: systemd
           mountPath: /run/systemd
-        # The installer reads the config at the path the snapshotter defaults to and installs it to the
-        # same path on the host. It shadows the default config in the image.
         - name: config
           mountPath: /etc/nydus-snapshotter
           readOnly: true
