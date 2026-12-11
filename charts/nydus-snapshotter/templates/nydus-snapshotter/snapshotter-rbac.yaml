@@ -1,37 +1,52 @@
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: {{template "nydus-snapshotter.fullname" . }}-sa
-  namespace: {{ .Release.Namespace }}
-
----
-
-kind: ClusterRole
+{{- if or (dig "keychain" "kube_secret" "enable" false .Values.config) (dig "installer" "node_label" "enable" false .Values.config) }}
 apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: {{ template "nydus-snapshotter.fullname" . }}-role
+  name: {{ template "nydus-snapshotter.fullname" . }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter
 rules:
+{{- if dig "keychain" "kube_secret" "enable" false .Values.config }}
+# RBAC cannot narrow secrets by type or label, so this reads every secret in the cluster. List and
+# watch feed the snapshotter's informer, and there is deliberately no get.
 - apiGroups:
   - ""
   resources:
   - secrets
   verbs:
-  - get
   - list
   - watch
-
+{{- end }}
+{{- if dig "installer" "node_label" "enable" false .Values.config }}
+# RBAC cannot narrow nodes to the Pod's own, so this patches every node. The installer reads its node
+# and patches its label.
+- apiGroups:
+  - ""
+  resources:
+  - nodes
+  verbs:
+  - get
+  - patch
+{{- end }}
 ---
-
-kind: ClusterRoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: {{ template "nydus-snapshotter.fullname" . }}-role-binding
+  name: {{ template "nydus-snapshotter.fullname" . }}
+  labels:
+    app: {{ template "nydus-snapshotter.fullname" . }}
+    release: {{ .Release.Name }}
+    heritage: {{ .Release.Service }}
+    component: nydus-snapshotter
 roleRef:
-  kind: ClusterRole
-  name: {{ template "nydus-snapshotter.fullname" . }}-role
   apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ template "nydus-snapshotter.fullname" . }}
 subjects:
 - kind: ServiceAccount
-  name: {{ template "nydus-snapshotter.fullname" . }}-sa
-  namespace: {{ .Release.Namespace }}
-
+  name: {{ template "nydus-snapshotter.fullname" . }}
+  namespace: {{ include "nydus-snapshotter.namespace" . | quote }}
+{{- end }}

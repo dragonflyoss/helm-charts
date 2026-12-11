@@ -1,88 +1,229 @@
-# nydus-snapshotter Helm Chart Values
+# nydus-snapshotter Helm Chart Values.
 #
+# The DaemonSet installs nydus-snapshotter on every node as a host systemd unit and keeps its
+# Kubernetes credentials in sync. The snapshotter itself never runs in a Pod, refer to
+# https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#architecture.
+
+# -- Override the chart name used in resource names.
+nameOverride: ''
+# -- Override the fully qualified release name used in resource names.
+fullnameOverride: ''
+# -- Override the namespace the resources are installed into.
+namespaceOverride: ''
+
 global:
-  # -- Global Docker image registry.
-  imageRegistry: ""
-  # -- Global Docker registry secret names as an array.
+  # -- Global image registry, used by the image when set.
+  imageRegistry: ''
+  # -- Global image pull secrets, as a list of references by name, e.g. `[{name: regcred}]`.
   imagePullSecrets: []
-  # -- Global node labels for pod assignment.
+  # -- Global node selector, used when nodeSelector is empty.
   nodeSelector: {}
 
-# -- nydus-snapshotter name
-name: nydus-snapshotter
 image:
   # -- Image registry.
   registry: ghcr.io
-  # -- Image repository.
-  repository: containerd/nydus-snapshotter
-  # -- Image tag.
-  tag: v0.9.0
+  # -- Image repository. The image carries the nydus-snapshotter and nydus binaries, the systemd unit
+  # and the default config the installer copies to the host.
+  repository: dragonflyoss/nydus-snapshotter
+  # -- Image tag, a nydus release tag.
+  # @default -- `""` (defaults to the chart appVersion).
+  tag: ''
+  # -- Image digest.
+  digest: ''
   # -- Image pull policy.
-  pullPolicy: Always
-  # -- Image pull secrets.
+  pullPolicy: IfNotPresent
+  # -- Image pull secrets, as a list of references by name.
   # @default -- `[]` (defaults to global.imagePullSecrets).
   pullSecrets: []
-# -- Let nydus-snapshotter run in host network
-hostNetwork: true
-# -- Let nydus-snapshotter use the host's pid namespace
-hostPid: true
-# -- Host Aliases
-hostAliases: []
-# -- Args to overwrite default nydus-snapshotter startup command
-args: []
-# -- Pod resource requests and limits
+# -- Container resource requests and limits.
 resources:
   requests:
-    cpu: "0"
-    memory: "0"
-  limits:
-    cpu: "2"
-    memory: "2Gi"
-# -- Pod priorityClassName
-priorityClassName: ""
-# -- Node labels for pod assignment
+    cpu: '10m'
+    memory: '32Mi'
+# -- Pod priority class name. The nodes depend on the snapshotter, so the installer is critical to them.
+priorityClassName: system-node-critical
+# -- Node labels for pod assignment.
+# @default -- `{}` (defaults to global.nodeSelector).
 nodeSelector: {}
-# -- Pod terminationGracePeriodSeconds
+# -- Pod affinity.
+affinity: {}
+# -- Seconds the Pod is given to terminate gracefully.
 terminationGracePeriodSeconds:
-# -- List of node taints to tolerate
-tolerations: []
-# -- Pod annotations
+# -- List of node taints to tolerate. The default tolerates every taint, so every node gets the snapshotter.
+tolerations:
+  - operator: Exists
+# -- Pod annotations.
 podAnnotations: {}
-# -- Pod labels
+# -- Pod labels.
 podLabels: {}
-# -- Daemonset annotations
+# -- DaemonSet update strategy. An updated Pod restarts its node's snapshotter only when the binary,
+# unit file or a non-hot-reloaded config key changed; running containers and nydus daemons are unaffected.
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 10%
+# -- Seconds a new Pod has to stay ready before the rollout counts it as available. The installer has no
+# readiness probe and one that fails exits within seconds, so with this a rollout stops at
+# updateStrategy.rollingUpdate.maxUnavailable instead of replacing the installer on every node.
+minReadySeconds: 30
+# -- DaemonSet annotations.
 daemonsetAnnotations: {}
 
-dragonfly:
-  # -- Enable dragonfly
-  enable: true
-  mirrorConfig:
-  - host: "http://127.0.0.1:4001"
-    auth_through: false
-    headers:
-      "X-Dragonfly-Registry": "https://index.docker.io"
-    ping_url: "http://127.0.0.1:4003/healthy"
-
-
-# -- [Experimental] Container runtime support
-# Choose special container runtime in Kubernetes.
-# Support: Containerd, Docker, CRI-O
-containerRuntime:
-  initContainer:
-    image:
-      # -- Image registry.
-      registry: ghcr.io
-      # -- Image repository.
-      repository: liubin/toml-cli
-      # -- Image tag.
-      tag: v0.0.7
-      # -- Image pull policy.
-      pullPolicy: Always
-
-  # -- [Experimental] Containerd support
+# config is /etc/nydus-snapshotter/config.yaml, written as the snapshotter reads it, refer to
+# https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#configuration. A key left out keeps the
+# snapshotter's default. The paths, the gRPC address, the daemon slice and the installer directories must keep
+# theirs, the installer, the systemd unit and this DaemonSet are built for them.
+config:
+  log:
+    # -- Log level of the snapshotter, one of trace, debug, info, warn or error.
+    level: info
+  metrics:
+    # -- Address of /metrics in the host network namespace, empty to disable.
+    addr: 127.0.0.1:4010
   containerd:
-    # -- Enable containerd support
-    # Inject nydus-snapshotter config into ${containerRuntime.containerd.configFile},
-    enable: true
-    # -- Custom config path directory, default is /etc/containerd/config.toml
-    configFile: "/etc/containerd/config.toml"
+    # -- Host socket of containerd. A preheat asks it for the layers of an image, and the installer whether
+    # it has loaded the snapshotter.
+    addr: /run/containerd/containerd.sock
+  keychain:
+    docker_config:
+      # -- Host path of a docker config.json with registry credentials. Empty follows kubelet's search
+      # order, /var/lib/kubelet/config.json, /root/.docker/config.json then /.docker/config.json. Only auths
+      # is read.
+      path: ''
+    kube_secret:
+      # -- Read registry credentials from kubernetes.io/dockerconfigjson secrets in all namespaces. It renders
+      # a ClusterRole with list and watch on every secret in the cluster, as RBAC cannot narrow secrets
+      # by type or label, and mounts the service account token the installer copies to the host.
+      enable: false
+      # -- Label selector narrowing the watched secrets, e.g. app=cr-credential. Empty watches every
+      # dockerconfigjson secret.
+      label_selector: ''
+  cgroup:
+    # -- memory.max of system-nydusd.slice, the total of every nydus daemon, 0 for no limit. Add it to
+    # kubelet's systemReserved.
+    memory_max: 8GiB
+    # -- memory.high of system-nydusd.slice, 0 for no limit.
+    memory_high: 6GiB
+    # -- CPU limit of system-nydusd.slice in cores, 0 for no limit.
+    cpus: 4
+    daemon:
+      # -- memory.high of each nydus daemon, 0 for no limit. A daemon has no memory.max, because an OOM kill
+      # breaks every container on its image.
+      memory_high: 1GiB
+      # -- CPU limit of each nydus daemon in cores, 0 for no limit.
+      cpus: 1
+  gc:
+    # -- Interval of the blob cache GC.
+    interval: 15m
+    policy:
+      # -- Evict blobs unused for longer than this.
+      blob_ttl: 720h
+      # -- Capacity the disk thresholds apply to, 0 for the whole filesystem of the cache.
+      disk_threshold: '0'
+      # -- Disk usage percent that starts evicting the least recently used blobs.
+      disk_high_threshold_percent: 80
+      # -- Disk usage percent eviction stops at.
+      disk_low_threshold_percent: 60
+  preheat:
+    # -- Maximum images preheated at once; further requests fail with ResourceExhausted. A preheat downloads
+    # every blob of an image containerd has pulled, started over the gRPC socket by PreheatImage; each one
+    # downloads config.nydusd.config.prefetch.concurrent_blob_count blobs at once.
+    max_concurrent_images: 1
+  # installer is read only by the installer, once when the Pod starts.
+  installer:
+    # -- How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and, with
+    # config.keychain.kube_secret.enable, its service account token to /run/nydus-snapshotter/kubernetes/, and
+    # checks the node label. It stays well within the hour the token lives.
+    sync_interval: 1m
+    registries:
+      # -- Install certs to config.registry.config_path on every node, by default
+      # /etc/nydus-snapshotter/certs.d. Without it a node keeps the certs.d it has, and certs must be empty.
+      enable: false
+    node_label:
+      # -- Label a node d7y.io/nydus-snapshotter=true while its snapshotter serves and its containerd has
+      # loaded it, for Pods and RuntimeClasses to select, and remove the label on a check that fails. It
+      # renders a ClusterRole with get and patch on every node, as RBAC cannot narrow nodes to the Pod's
+      # own, and mounts the service account token. A Pod that stops keeps the label, and a post-delete
+      # hook Job removes it from every node on helm uninstall. Disabling it again leaves the label, which
+      # kubectl label nodes --all d7y.io/nydus-snapshotter- removes.
+      enable: false
+  nydusd:
+    log:
+      # -- Log level of every nydus daemon, one of trace, debug, info, warn or error. A daemon logs to the
+      # journal of its node: journalctl -u nydusd-<chain ID>.service.
+      level: info
+    # -- Bound of a daemon start, a systemd job and a mount wait.
+    mount_timeout: 10s
+    # -- How long systemd waits for the keep-alive of a nydus daemon before it takes the daemon for stuck and
+    # kills it, which breaks the containers on its image, 0 to disable. The keep-alive only proves the
+    # process still runs, so a slow registry never trips it.
+    watchdog_timeout: 3m
+    # config is the nydus-config of every nydus daemon, refer to
+    # https://github.com/dragonflyoss/nydus/blob/main/docs/nydus.md#storage-config. The backend type is always
+    # registry, its addr, repository and auth come from the image and http.tls from certs.
+    config:
+      backend:
+        config:
+          http:
+            # -- Timeout of a request to the registry, its body included.
+            request_timeout: 1m
+            # -- Longest wait for the connection, the response and each part of its body.
+            request_read_timeout: 5s
+            # -- Retries of a request to the registry.
+            max_retries: 3
+            proxy:
+              # -- HTTP forward proxy of every registry request with its scheme, e.g. http://10.0.0.1:3128,
+              # empty to connect to the registry. Not used with Dragonfly.
+              addr: ''
+          dragonfly:
+            # -- Dragonfly scheduler address with the scheme, e.g. http://10.244.0.5:8002, to read blobs through
+            # Dragonfly seed peers. Daemons run on the host, so the node resolves and reaches it, usually without
+            # the cluster DNS. Empty reads from the registry directly.
+            scheduler_endpoint: ''
+            # -- Timeout of each request through the seed peers, its body included.
+            request_timeout: 1m
+            # -- Longest wait of an on-demand read for a seed peer before it falls back to the registry.
+            request_read_timeout: 5s
+            # -- Retries of an on-demand read on the next seed peer, at most 3.
+            max_retries: 1
+          fallback:
+            # -- Timeout of a request an on-demand read falls back to the registry with, when Dragonfly or the
+            # proxy cannot serve it.
+            request_timeout: 1m
+            # -- Longest wait for the connection, the response and each part of its body of a fallback request.
+            request_read_timeout: 5s
+            # -- Retries of a fallback request.
+            max_retries: 0
+            # -- Rate of the fallback requests, in requests per second, at least 1.
+            rate_limit: 1
+      storage:
+        # -- Host directory of the blob cache the daemons share, empty for /var/lib/nydus-snapshotter/cache.
+        dir: ''
+        # -- Skip the crc32c check of decoded chunk groups.
+        skip_verify_checksums: false
+        # -- Compressed bytes one on-demand read covers, 0 for the missed chunk group alone.
+        fetch_size: 2097152
+      prefetch:
+        # -- Number of blobs prefetched at once.
+        concurrent_blob_count: 4
+        # -- Number of concurrent backend read requests per blob during prefetch.
+        concurrent_request_count: 4
+        # -- Timeout of prefetching one whole blob.
+        request_timeout: 1h
+        # -- A failed prefetch read is sent once more after this long to twice it.
+        retry_interval: 6h
+        # -- Default prefetch scope, one of none, ondemand, all or auto. The containerd.io/snapshot/nydus-prefetch
+        # label of an image overrides it.
+        scope: auto
+
+uninstall:
+  # -- List of node taints the post-delete hook Job tolerates, which removes the node label on helm
+  # uninstall. It runs on any one node, so set it only where every node is tainted, and never to tolerate
+  # every taint as the DaemonSet does, or the Job could be bound to a node that is not ready.
+  tolerations: []
+
+# -- containerd hosts.toml files keyed by registry host, installed with config.installer.registries.enable to
+# <host>/hosts.toml in config.registry.config_path, by default /etc/nydus-snapshotter/certs.d.
+# Only server, ca and skip_verify apply, [host] mirrors are ignored and client certificates are rejected.
+# A ca path is a host path. A host removed here stays on the node.
+certs: {}

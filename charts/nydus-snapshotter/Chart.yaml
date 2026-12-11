@@ -1,16 +1,18 @@
 apiVersion: v2
 name: nydus-snapshotter
-description: Nydus snapshotter is an external plugin of containerd for Nydus image service which implements a chunk-based content-addressable filesystem on top of a called RAFS.
-icon: https://github.com/dragonflyoss/image-service/raw/master/misc/logo.svg
+description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3 images, installed on every node as a host systemd unit by a DaemonSet.
+icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
 type: application
-version: 0.0.10
-appVersion: 0.9.0
+version: 1.0.0
+appVersion: v3.0.0-rc.3
+kubeVersion: ">=1.20.0-0"
 keywords:
   - nydus
   - nydus-snapshotter
+  - containerd
+  - snapshotter
   - dragonfly
   - d7y
-  - P2P
   - image
 
 maintainers:
@@ -23,20 +25,26 @@ maintainers:
   - name: gaius-qi
     email: gaius.qi@gmail.com
 
-home: https://nydus.dev/
+home: https://github.com/dragonflyoss/nydus
 
 sources:
-  - https://github.com/dragonflyoss/image-service
-  - https://github.com/containerd/nydus-snapshotter/
+  - https://github.com/dragonflyoss/nydus
 
 annotations:
   artifacthub.io/changes: |
-    -  Change default port of the Dragonfly.
+    - Rewrite the chart for the Nydus v3 snapshotter of https://github.com/dragonflyoss/nydus. Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
+    - Run the DaemonSet as an installer only, it copies nydus-snapshotter, nydus and their systemd units to the host and, with config.keychain.kube_secret.enable, keeps its service account token in sync. The snapshotter runs as a host systemd unit, never in the Pod.
+    - Never edit containerd's config or restart containerd, NOTES.txt and README.md carry the containerd 1.6 and 2.x snippets to apply.
+    - Render config.yaml from config, written as the snapshotter reads it, and certs.d hosts.toml from certs.
+    - Grant list and watch on secrets, without get, only when config.keychain.kube_secret.enable is true.
+    - Label a node d7y.io/nydus-snapshotter=true while its snapshotter serves and its containerd has loaded it, with config.installer.node_label.enable, which grants get and patch on nodes. A post-delete hook Job removes the label on helm uninstall.
+    - Default image.tag to appVersion, the nydus release tag.
+    - Replace the Dragonfly mirror config with config.nydusd.config.backend.config.dragonfly.scheduler_endpoint.
   artifacthub.io/links: |
     - name: Chart Source
       url: https://github.com/dragonflyoss/helm-charts
     - name: Source
-      url: https://github.com/containerd/nydus-snapshotter
+      url: https://github.com/dragonflyoss/nydus
   artifacthub.io/images: |
     - name: nydus-snapshotter
-      image: ghcr.io/nydus-snapshotter/nydus-snapshotter:latest
+      image: ghcr.io/dragonflyoss/nydus-snapshotter:v3.0.0-rc.3

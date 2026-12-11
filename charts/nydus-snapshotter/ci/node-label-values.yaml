@@ -1,0 +1,21 @@
+# Chart-testing (ct lint/install) values: install with the node label and the kube_secret source,
+# which render the ClusterRole and mount the service account token, without resource requests so
+# the installer fits on a kind node.
+resources:
+  requests:
+    cpu: '0'
+    memory: '0'
+# helm install --wait takes maxUnavailable off the Pods it waits for, and 10% of one kind node is one, so
+# it would not wait for the installer at all.
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
+config:
+  keychain:
+    kube_secret:
+      enable: true
+  installer:
+    node_label:
+      enable: true
