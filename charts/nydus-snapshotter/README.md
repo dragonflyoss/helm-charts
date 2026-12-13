@@ -153,7 +153,7 @@ config:
       backend:
         config:
           dragonfly:
-            scheduler_endpoint: http://10.244.0.5:8002
+            scheduler_endpoint: http://<dragonfly-scheduler-host>:8002
   installer:
     registries:
       enable: true
@@ -233,7 +233,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.nydusd.config.backend.config.dragonfly.max_retries | int | `1` | Retries of an on-demand read on the next seed peer, at most 3. |
 | config.nydusd.config.backend.config.dragonfly.request_read_timeout | string | `"5s"` | Longest wait of an on-demand read for a seed peer before it falls back to the registry. |
 | config.nydusd.config.backend.config.dragonfly.request_timeout | string | `"1m"` | Timeout of each request through the seed peers, its body included. |
-| config.nydusd.config.backend.config.dragonfly.scheduler_endpoint | string | `""` | Dragonfly scheduler address with the scheme, e.g. http://10.244.0.5:8002, to read blobs through Dragonfly seed peers. Daemons run on the host, so the node resolves and reaches it, usually without the cluster DNS. Empty reads from the registry directly. |
+| config.nydusd.config.backend.config.dragonfly.scheduler_endpoint | string | `""` | Dragonfly scheduler address with the scheme, e.g. http://<dragonfly-scheduler-host>:8002, to read blobs through Dragonfly seed peers. Daemons run on the host, so the node resolves and reaches it, usually without the cluster DNS. Empty reads from the registry directly. |
 | config.nydusd.config.backend.config.fallback.max_retries | int | `0` | Retries of a fallback request. |
 | config.nydusd.config.backend.config.fallback.rate_limit | int | `1` | Rate of the fallback requests, in requests per second, at least 1. |
 | config.nydusd.config.backend.config.fallback.request_read_timeout | string | `"5s"` | Longest wait for the connection, the response and each part of its body of a fallback request. |

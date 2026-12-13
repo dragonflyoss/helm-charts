@@ -182,7 +182,7 @@ config:
               # empty to connect to the registry. Not used with Dragonfly.
               addr: ''
           dragonfly:
-            # -- Dragonfly scheduler address with the scheme, e.g. http://10.244.0.5:8002, to read blobs through
+            # -- Dragonfly scheduler address with the scheme, e.g. http://<dragonfly-scheduler-host>:8002, to read blobs through
             # Dragonfly seed peers. Daemons run on the host, so the node resolves and reaches it, usually without
             # the cluster DNS. Empty reads from the registry directly.
             scheduler_endpoint: ''
