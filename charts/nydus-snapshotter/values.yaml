@@ -71,8 +71,8 @@ daemonsetAnnotations: {}
 
 # config is /etc/nydus-snapshotter/config.yaml, written as the snapshotter reads it, refer to
 # https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#configuration. A key left out keeps the
-# snapshotter's default. The paths, the gRPC address, the daemon slice and the installer directories must keep
-# theirs, the installer, the systemd unit and this DaemonSet are built for them.
+# snapshotter's default. The paths, the gRPC address and the installer directories must keep theirs,
+# because the installer, the systemd unit and this DaemonSet are built for them.
 config:
   log:
     # -- Log level of the snapshotter, one of trace, debug, info, warn or error.
@@ -99,12 +99,18 @@ config:
       # dockerconfigjson secret.
       label_selector: ''
   cgroup:
-    # -- memory.max of system-nydusd.slice, the total of every nydus daemon, 0 for no limit. Add it to
+    # -- Cgroup manager for nydus daemon and preheat processes, one of systemd or cgroupfs.
+    # Changing manager or parent requires draining the node before restarting the snapshotter.
+    manager: systemd
+    # -- Parent cgroup holding the total budget below: a systemd slice name (default system-nydusd.slice)
+    # or a cgroupfs path (default /nydusd). Empty uses the default for cgroup.manager.
+    parent: ''
+    # -- memory.max of the parent cgroup, the total of every nydus daemon, 0 for no limit. Add it to
     # kubelet's systemReserved.
     memory_max: 8GiB
-    # -- memory.high of system-nydusd.slice, 0 for no limit.
+    # -- memory.high of the parent cgroup, 0 for no limit.
     memory_high: 6GiB
-    # -- CPU limit of system-nydusd.slice in cores, 0 for no limit.
+    # -- CPU limit of the parent cgroup in cores, 0 for no limit.
     cpus: 4
     daemon:
       # -- memory.high of each nydus daemon, 0 for no limit. A daemon has no memory.max, because an OOM kill
@@ -149,14 +155,14 @@ config:
       enable: false
   nydusd:
     log:
-      # -- Log level of every nydus daemon, one of trace, debug, info, warn or error. A daemon logs to the
-      # journal of its node: journalctl -u nydusd-<chain ID>.service.
+      # -- Log level of every nydus daemon, one of trace, debug, info, warn or error. A daemon writes
+      # rolling logs under /var/lib/nydus-snapshotter/nydusd/<chain ID>/log/.
       level: info
-    # -- Bound of a daemon start, a systemd job and a mount wait.
+    # -- Bound of a daemon start and mount wait.
     mount_timeout: 10s
-    # -- How long systemd waits for the keep-alive of a nydus daemon before it takes the daemon for stuck and
-    # kills it, which breaks the containers on its image, 0 to disable. The keep-alive only proves the
-    # process still runs, so a slow registry never trips it.
+    # -- How long the snapshotter waits for the WATCHDOG=1 keep-alive of a nydus daemon before it takes
+    # the daemon for stuck and stops it, which breaks the containers on its image, 0 to disable (otherwise
+    # >= 30s). The keep-alive only proves the process still runs, so a slow registry never trips it.
     watchdog_timeout: 3m
     # config is the nydus-config of every nydus daemon, refer to
     # https://github.com/dragonflyoss/nydus/blob/main/docs/nydus.md#storage-config. The backend type is always

@@ -233,14 +233,15 @@ Mon Apr 10 07:57:38 UTC 2023
 
 ## Verify downloaded Nydus image via Dragonfly
 
-Verify downloaded Nydus image via Dragonfly based on mirror mode:
+Verify that the Nydus daemon read image blobs through Dragonfly seed peers via the snapshotter metrics on the node and the Dragonfly seed client logs:
 
 <!-- markdownlint-disable -->
 
 ```shell
-$ CLIENT_POD_NAME=`kubectl -n dragonfly-system get pod -l component=client --no-headers -o custom-columns=NAME:metadata.name`
-$ kubectl -n dragonfly-system exec -it ${CLIENT_POD_NAME} -- sh -c 'grep "download task succeeded" /var/log/dragonfly/dfdaemon/dfdaemon.log'
-2024-05-28T12:36:24.861903Z INFO download_task: dragonfly-client/src/grpc/dfdaemon_download.rs:276: download task succeeded host_id="127.0.0.1-kind-worker" task_id="4535f073321f0d1908b8c3ad63a1d59324573c0083961c5bcb7f38ac72ad598d" peer_id="127.0.0.1-kind-worker-13095fb5-786a-4908-b8c1-744be144b383"
+$ docker exec kind-control-plane curl -fsSL http://127.0.0.1:4010/metrics | grep 'nydus_backend_read_total{.*source="dragonfly"'
+nydus_backend_read_total{chain_id="sha256:0123456789abcdef...",image="<registry>/nginx:nydus-v3",source="dragonfly",type="ondemand"} 4
+$ kubectl -n dragonfly-system logs -l component=seed-client --tail=-1 | grep "download task succeeded"
+2024-05-28T12:36:24.861903Z INFO download_task: dragonfly-client/src/grpc/dfdaemon_download.rs:276: download task succeeded host_id="10.244.0.6-dragonfly-seed-client-0" task_id="4535f073321f0d1908b8c3ad63a1d59324573c0083961c5bcb7f38ac72ad598d" peer_id="10.244.0.6-dragonfly-seed-client-0-13095fb5-786a-4908-b8c1-744be144b383"
 ```
 
 <!-- markdownlint-restore -->
@@ -257,7 +258,7 @@ please refer to [document](https://d7y.io/docs/setup/integration/nydus).
 If you are using Dragonfly and Nydus in [Alibaba Cloud ACK](https://www.alibabacloud.com/product/kubernetes),
 you should follow the steps when deploying Dragonfly.
 
-Create Draognfly configuration file `d7y-config.yaml`, configuration content is as follows:
+Create Dragonfly configuration file `d7y-config.yaml`, configuration content is as follows:
 
 <!-- markdownlint-disable -->
 
@@ -294,7 +295,7 @@ Install Dragonfly using the params:
 
 ```shell
 $ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-$ helm install --wait --timeout 10m --dependency-update --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true-f d7y-config.yaml
+$ helm install --wait --timeout 10m --dependency-update --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true -f d7y-config.yaml
 NAME: dragonfly
 LAST DEPLOYED: Fri Apr  7 10:35:12 2023
 NAMESPACE: dragonfly-system

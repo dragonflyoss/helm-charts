@@ -3,8 +3,9 @@ nydus-snapshotter {{ .Values.image.tag | default .Chart.AppVersion }} is being i
 
 The snapshotter runs as the host systemd unit nydus-snapshotter-v3.service, never in a Pod. The
 DaemonSet copies the binaries, the unit and
-/etc/nydus-snapshotter/ from its image and ConfigMap to the host and restarts the snapshotter when a file
-changed. It then keeps /etc/nydus-snapshotter/ in sync with the ConfigMap, without a restart
+/etc/nydus-snapshotter/ from its image and ConfigMap to the host and restarts the snapshotter when its
+binary, unit file or a non-hot-reloaded config key changed. It then keeps /etc/nydus-snapshotter/ in sync
+with the ConfigMap, without a restart
 {{- if dig "keychain" "kube_secret" "enable" false .Values.config }}, and
 /run/nydus-snapshotter/kubernetes/ with its service account token{{ end }}. Check a node with:
 
@@ -45,13 +46,19 @@ changed. It then keeps /etc/nydus-snapshotter/ in sync with the ConfigMap, witho
    exports.root lets kubelet's imagefs eviction find the snapshotter's filesystem, and
    disable_snapshot_annotations = false passes the image reference and layer annotations the
    snapshotter needs.
+{{- $step := 1 }}
+{{- $memoryMax := toString (dig "cgroup" "memory_max" "8GiB" .Values.config) }}
+{{- if and $memoryMax (ne $memoryMax "0") }}
+{{- $step = add1 $step }}
 
-2. Add config.cgroup.memory_max ({{ dig "cgroup" "memory_max" "" .Values.config }}), the memory of every nydus daemon, to
+{{ $step }}. Add config.cgroup.memory_max ({{ $memoryMax }}), the memory of every nydus daemon, to
    kubelet's systemReserved. The daemons run outside kubepods.slice, so without it kubelet evicts
    Pods for memory they do not use.
+{{- end }}
 {{- if dig "installer" "node_label" "enable" false .Values.config }}
+{{- $step = add1 $step }}
 
-3. Select the nodes whose containerd has loaded the snapshotter with the label the installer keeps
+{{ $step }}. Select the nodes whose containerd has loaded the snapshotter with the label the installer keeps
    on them, in a Pod or a RuntimeClass:
 
      nodeSelector:
@@ -61,19 +68,26 @@ changed. It then keeps /etc/nydus-snapshotter/ in sync with the ConfigMap, witho
    {{ include "nydus-snapshotter.namespace" . }}/{{ template "nydus-snapshotter.fullname" . }} get and patch on every node.
 {{- end }}
 {{- if dig "keychain" "kube_secret" "enable" false .Values.config }}
+{{- $step = add1 $step }}
 
-{{ if dig "installer" "node_label" "enable" false .Values.config }}4{{ else }}3{{ end }}. config.keychain.kube_secret.enable grants the ServiceAccount
+{{ $step }}. config.keychain.kube_secret.enable grants the ServiceAccount
    {{ include "nydus-snapshotter.namespace" . }}/{{ template "nydus-snapshotter.fullname" . }} list and watch on every secret in the
    cluster, and every node holds its token. Audit it.
 {{- end }}
 
-To uninstall, helm uninstall removes the DaemonSet and leaves the snapshotter running on every
-node by design
-{{- if dig "installer" "node_label" "enable" false .Values.config }}, and its post-delete hook removes the node label{{ end }}.
-Then on each node drain it, revert containerd's config, restart containerd and run:
+To uninstall, helm uninstall leaves the snapshotter running on every node by design
+{{- if dig "installer" "node_label" "enable" false .Values.config }} and removes the node label{{ end }}.
+On each node drain it, revert containerd's config, restart containerd and run:
 
   systemctl disable --now nydus-snapshotter-v3.service
-  systemctl stop system-nydusd.slice
+{{- $manager := dig "cgroup" "manager" "systemd" .Values.config }}
+{{- if eq $manager "cgroupfs" }}
+{{- $parent := dig "cgroup" "parent" "" .Values.config | default "/nydusd" }}
+  cat /sys/fs/cgroup{{ $parent }}/*/cgroup.procs 2>/dev/null | xargs -r kill
+{{- else }}
+{{- $parent := dig "cgroup" "parent" "" .Values.config | default "system-nydusd.slice" }}
+  systemctl stop {{ $parent }}
+{{- end }}
 
 and remove the paths listed in
 https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#paths.

@@ -33,7 +33,7 @@ sources:
 annotations:
   artifacthub.io/changes: |
     - Rewrite the chart for the Nydus v3 snapshotter of https://github.com/dragonflyoss/nydus. Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
-    - Run the DaemonSet as an installer only, it copies nydus-snapshotter, nydus and their systemd units to the host and, with config.keychain.kube_secret.enable, keeps its service account token in sync. The snapshotter runs as a host systemd unit, never in the Pod.
+    - Run the DaemonSet as an installer only, it copies nydus-snapshotter, nydus and the systemd unit to the host and, with config.keychain.kube_secret.enable, keeps its service account token in sync. The snapshotter runs as a host systemd unit, never in the Pod.
     - Never edit containerd's config or restart containerd, NOTES.txt and README.md carry the containerd 1.6 and 2.x snippets to apply.
     - Render config.yaml from config, written as the snapshotter reads it, and certs.d hosts.toml from certs.
     - Grant list and watch on secrets, without get, only when config.keychain.kube_secret.enable is true.

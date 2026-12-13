@@ -11,7 +11,7 @@ metadata:
     component: nydus-snapshotter-uninstall
   annotations:
     helm.sh/hook: post-delete
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded,hook-failed
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -24,7 +24,7 @@ metadata:
     component: nydus-snapshotter-uninstall
   annotations:
     helm.sh/hook: post-delete
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded,hook-failed
 rules:
 - apiGroups:
   - ""
@@ -45,7 +45,7 @@ metadata:
     component: nydus-snapshotter-uninstall
   annotations:
     helm.sh/hook: post-delete
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded,hook-failed
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
@@ -77,9 +77,21 @@ spec:
       labels:
         app: {{ template "nydus-snapshotter.fullname" . }}
         component: nydus-snapshotter-uninstall
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ template "nydus-snapshotter.uninstall.fullname" . }}
+      automountServiceAccountToken: true
       restartPolicy: Never
+      {{- with .Values.nodeSelector | default .Values.global.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.uninstall.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}

@@ -16,9 +16,9 @@ Then point containerd at the snapshotter on every node, see [Configure container
 ## Introduction
 
 `nydus-snapshotter` is a containerd proxy snapshotter for Nydus v3 images. It skips downloading nydus data
-layers, starts one `nydus fuse` daemon per image as a transient systemd unit, and gives each container an
-overlay rootfs on top of the FUSE mount. Plain OCI images run beside them like on containerd's overlay
-snapshotter. The design is in [docs/snapshotter.md](https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md).
+layers, starts one `nydus fuse` daemon per image under the configured cgroup manager (`systemd` by default,
+or `cgroupfs`), and gives each container an overlay rootfs on top of the FUSE mount. Plain OCI images run
+beside them like on containerd's overlay snapshotter. The design is in [docs/snapshotter.md](https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md).
 
 The snapshotter runs as the host systemd unit `nydus-snapshotter-v3.service`,
 ordered before `containerd.service`, never in a Pod: with containerd's snapshotter set to `nydus`, its own
@@ -26,8 +26,8 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 `nydus-snapshotter install` on every node. It
 
 - copies `nydus-snapshotter`, `nydus` and the unit from its image, and `/etc/nydus-snapshotter/` from its ConfigMap,
-  to the host, enables the unit and restarts the snapshotter when a file changed. Running containers and
-  nydus daemons are unaffected by a restart.
+  to the host, enables the unit and restarts the snapshotter when its binary, unit file or a non-hot-reloaded config
+  key changed. Running containers and nydus daemons are unaffected by a restart.
 - keeps `/etc/nydus-snapshotter/` in sync with the ConfigMap every `config.installer.sync_interval`, without a
   restart, and `/run/nydus-snapshotter/kubernetes/` with its service account token for `config.keychain.kube_secret`.
   An invalid `config.yaml` is never copied to the host.
@@ -40,7 +40,7 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 
 - Kubernetes cluster 1.20+
 - Helm v3.8.0+
-- Nodes running systemd 240 or newer and containerd 1.6 or 2.x, with `/dev/fuse`
+- Nodes running systemd 240 or newer on unified cgroup v2 (and Linux 5.7+ when `config.cgroup.manager` is `cgroupfs`) and containerd 1.6 or 2.x, with `/dev/fuse`
 
 ## Installation Guide
 
@@ -197,7 +197,8 @@ daemons:
 
 ```shell
 systemctl disable --now nydus-snapshotter-v3.service
-systemctl stop system-nydusd.slice
+systemctl stop system-nydusd.slice                                     # when config.cgroup.manager is systemd
+# cat /sys/fs/cgroup/nydusd/*/cgroup.procs 2>/dev/null | xargs -r kill # when config.cgroup.manager is cgroupfs
 ```
 
 and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#paths).
@@ -208,11 +209,13 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Pod affinity. |
 | certs | object | `{}` | containerd hosts.toml files keyed by registry host, installed with config.installer.registries.enable to <host>/hosts.toml in config.registry.config_path, by default /etc/nydus-snapshotter/certs.d. Only server, ca and skip_verify apply, [host] mirrors are ignored and client certificates are rejected. A ca path is a host path. A host removed here stays on the node. |
-| config.cgroup.cpus | int | `4` | CPU limit of system-nydusd.slice in cores, 0 for no limit. |
+| config.cgroup.cpus | int | `4` | CPU limit of the parent cgroup in cores, 0 for no limit. |
 | config.cgroup.daemon.cpus | int | `1` | CPU limit of each nydus daemon in cores, 0 for no limit. |
 | config.cgroup.daemon.memory_high | string | `"1GiB"` | memory.high of each nydus daemon, 0 for no limit. A daemon has no memory.max, because an OOM kill breaks every container on its image. |
-| config.cgroup.memory_high | string | `"6GiB"` | memory.high of system-nydusd.slice, 0 for no limit. |
-| config.cgroup.memory_max | string | `"8GiB"` | memory.max of system-nydusd.slice, the total of every nydus daemon, 0 for no limit. Add it to kubelet's systemReserved. |
+| config.cgroup.manager | string | `"systemd"` | Cgroup manager for nydus daemon and preheat processes, one of systemd or cgroupfs. Changing manager or parent requires draining the node before restarting the snapshotter. |
+| config.cgroup.memory_high | string | `"6GiB"` | memory.high of the parent cgroup, 0 for no limit. |
+| config.cgroup.memory_max | string | `"8GiB"` | memory.max of the parent cgroup, the total of every nydus daemon, 0 for no limit. Add it to kubelet's systemReserved. |
+| config.cgroup.parent | string | `""` | Parent cgroup holding the total budget below: a systemd slice name (default system-nydusd.slice) or a cgroupfs path (default /nydusd). Empty uses the default for cgroup.manager. |
 | config.containerd.addr | string | `"/run/containerd/containerd.sock"` | Host socket of containerd. A preheat asks it for the layers of an image, and the installer whether it has loaded the snapshotter. |
 | config.gc.interval | string | `"15m"` | Interval of the blob cache GC. |
 | config.gc.policy.blob_ttl | string | `"720h"` | Evict blobs unused for longer than this. |
@@ -247,9 +250,9 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.nydusd.config.storage.dir | string | `""` | Host directory of the blob cache the daemons share, empty for /var/lib/nydus-snapshotter/cache. |
 | config.nydusd.config.storage.fetch_size | int | `2097152` | Compressed bytes one on-demand read covers, 0 for the missed chunk group alone. |
 | config.nydusd.config.storage.skip_verify_checksums | bool | `false` | Skip the crc32c check of decoded chunk groups. |
-| config.nydusd.log.level | string | `"info"` | Log level of every nydus daemon, one of trace, debug, info, warn or error. A daemon logs to the journal of its node: journalctl -u nydusd-<chain ID>.service. |
-| config.nydusd.mount_timeout | string | `"10s"` | Bound of a daemon start, a systemd job and a mount wait. |
-| config.nydusd.watchdog_timeout | string | `"3m"` | How long systemd waits for the keep-alive of a nydus daemon before it takes the daemon for stuck and kills it, which breaks the containers on its image, 0 to disable. The keep-alive only proves the process still runs, so a slow registry never trips it. |
+| config.nydusd.log.level | string | `"info"` | Log level of every nydus daemon, one of trace, debug, info, warn or error. A daemon writes rolling logs under /var/lib/nydus-snapshotter/nydusd/<chain ID>/log/. |
+| config.nydusd.mount_timeout | string | `"10s"` | Bound of a daemon start and mount wait. |
+| config.nydusd.watchdog_timeout | string | `"3m"` | How long the snapshotter waits for the WATCHDOG=1 keep-alive of a nydus daemon before it takes the daemon for stuck and stops it, which breaks the containers on its image, 0 to disable (otherwise >= 30s). The keep-alive only proves the process still runs, so a slow registry never trips it. |
 | config.preheat.max_concurrent_images | int | `1` | Maximum images preheated at once; further requests fail with ResourceExhausted. A preheat downloads every blob of an image containerd has pulled, started over the gRPC socket by PreheatImage; each one downloads config.nydusd.config.prefetch.concurrent_blob_count blobs at once. |
 | daemonsetAnnotations | object | `{}` | DaemonSet annotations. |
 | fullnameOverride | string | `""` | Override the fully qualified release name used in resource names. |
