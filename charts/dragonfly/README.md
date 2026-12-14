@@ -154,7 +154,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.gc.policy.persistentCacheTaskTTL | string | `"24h"` | Default TTL of persistent cache tasks whose DownloadPersistentTask request sets none. |
 | client.config.gc.policy.persistentTaskTTL | string | `"24h"` | Default TTL of persistent tasks whose DownloadPersistentTask request sets none. |
 | client.config.gc.policy.taskTTL | string | `"720h"` | Time a task is kept after its last access. |
-| client.config.health.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
+| client.config.health.server.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
 | client.config.health.server.port | int | `4003` | Port of the health server. |
 | client.config.host | object | `{"idc":"","ip":null,"location":"","schedulerClusterID":1}` | Host information announced to the scheduler. |
 | client.config.host.idc | string | `""` | IDC of the host. |
@@ -163,22 +163,22 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.host.schedulerClusterID | int | `1` | ID of the scheduler cluster to join. When set, idc, location, hostname and ip are ignored when listing schedulers from the manager. The manager creates a cluster with ID 1 by default. |
 | client.config.key | string | `nil` | Client key file path for mTLS to the scheduler. |
 | client.config.log.level | string | `"info"` | Log level, one of trace, debug, info, warn or error. |
-| client.config.metrics.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
+| client.config.metrics.server.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
 | client.config.metrics.server.port | int | `4002` | Port of the metrics server. |
 | client.config.network.enableIPv6 | bool | `false` | Enable IPv6 networking. |
-| client.config.proxy.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
-| client.config.proxy.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
-| client.config.proxy.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
-| client.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
-| client.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | client.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | client.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | client.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | client.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
 | client.config.proxy.registryMirror.addr | string | `"https://index.docker.io"` | Default upstream registry of the registry mirror served by the proxy. A client selects another registry per request with the X-Dragonfly-Registry header. |
+| client.config.proxy.registryMirror.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | client.config.proxy.registryMirror.enableTaskIDBasedBlobDigest | bool | `true` | Derive the task ID of OCI blob URLs (/v2/<name>/blobs/sha256:<digest>) from the blob digest instead of the full URL, so that the same blob pulled from different registries shares one task and is downloaded and stored once. |
 | client.config.proxy.rules | list | `[{"regex":"blobs/sha256.*","schedulingPolicy":"auto"},{"regex":"manifests/sha256.*","schedulingPolicy":"always"}]` | Proxy rules, the first rule whose regex matches the request URL applies. regex is matched against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL. filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS, OSS, OBS and COS URLs that differ only in Signature and Expires share one task. schedulingPolicy is auto or always, auto downloads files or ranges no larger than 16MiB straight from the source, always goes through the scheduler so that even small artifacts such as OCI manifests are shared between peers. Per request, the X-Dragonfly-Use-P2P header forces P2P for URLs that match no rule and X-Dragonfly-Scheduling-Policy overrides the matched schedulingPolicy. |
+| client.config.proxy.server.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
+| client.config.proxy.server.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
+| client.config.proxy.server.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
+| client.config.proxy.server.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | client.config.proxy.server.port | int | `4001` | Port of the HTTP proxy server. |
 | client.config.proxy.server.requestRateLimit | int | `50` | Maximum requests per second on the HTTP proxy. |
 | client.config.scheduler.announceInterval | string | `"5m"` | Interval at which the peer announces itself to the scheduler, including CPU, memory and other host information used for scheduling. |
@@ -193,12 +193,12 @@ helm delete dragonfly --namespace dragonfly-system
 | client.config.server.adaptiveRateLimit.memoryThreshold | int | `90` | Memory usage percentage above which the system counts as overloaded. 100 ignores memory usage. |
 | client.config.server.adaptiveRateLimit.shedCooldown | string | `"5s"` | Duration to keep shedding requests after the first drop, preventing oscillation. |
 | client.config.server.pluginDir | string | `"/usr/local/lib/dragonfly/plugins/dfdaemon/"` | Directory to store plugins. |
-| client.config.stats.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
+| client.config.stats.server.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
 | client.config.stats.server.port | int | `4004` | Port of the stats server. |
 | client.config.storage.dir | string | `"/var/lib/dragonfly/"` | Directory for task metadata and content. |
-| client.config.storage.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | client.config.storage.keep | bool | `true` | Keep task metadata and content across dfdaemon restarts. |
 | client.config.storage.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
+| client.config.storage.server.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | client.config.storage.server.quicPort | int | `4006` | Port of the QUIC storage server, which serves pieces to other peers. |
 | client.config.storage.server.tcpPort | int | `4005` | Port of the TCP storage server, which serves pieces to other peers. |
 | client.config.storage.writeBufferSize | int | `2097152` | Buffer size for writing pieces to disk. |
@@ -627,7 +627,7 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.gc.policy.persistentCacheTaskTTL | string | `"24h"` | Default TTL of persistent cache tasks whose DownloadPersistentTask request sets none. |
 | seedClient.config.gc.policy.persistentTaskTTL | string | `"24h"` | Default TTL of persistent tasks whose DownloadPersistentTask request sets none. |
 | seedClient.config.gc.policy.taskTTL | string | `"720h"` | Time a task is kept after its last access. |
-| seedClient.config.health.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
+| seedClient.config.health.server.ip | string | `nil` | IP address the health server listens on. Empty listens on all interfaces. |
 | seedClient.config.health.server.port | int | `4003` | Port of the health server. |
 | seedClient.config.host | object | `{"idc":"","ip":null,"location":"","schedulerClusterID":1}` | Host information announced to the scheduler. |
 | seedClient.config.host.idc | string | `""` | IDC of the host. |
@@ -636,22 +636,22 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.host.schedulerClusterID | int | `1` | ID of the scheduler cluster to join. When set, idc, location, hostname and ip are ignored when listing schedulers from the manager. The manager creates a cluster with ID 1 by default. |
 | seedClient.config.key | string | `nil` | Client key file path for mTLS to the scheduler. |
 | seedClient.config.log.level | string | `"info"` | Log level, one of trace, debug, info, warn or error. |
-| seedClient.config.metrics.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
+| seedClient.config.metrics.server.ip | string | `nil` | IP address the metrics server listens on. Empty listens on all interfaces. |
 | seedClient.config.metrics.server.port | int | `4002` | Port of the metrics server. |
 | seedClient.config.network.enableIPv6 | bool | `false` | Enable IPv6 networking. |
-| seedClient.config.proxy.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
-| seedClient.config.proxy.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
-| seedClient.config.proxy.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
-| seedClient.config.proxy.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.disableBackToSource | bool | `false` | Do not fall back to the source when a proxied download fails. |
-| seedClient.config.proxy.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | seedClient.config.proxy.manifestTagCache.enable | bool | `false` | Respond to the HEAD request for the manifest referenced by a tag with the image manifest in the scheduler first, and resolve the tag by the registry and announce it to the scheduler if the scheduler does not have it. The pull works by the tag when the registry is unavailable, but the tag resolves to the announced image manifest until it expires in scheduler.config.cache, even if the tag is updated in the registry. |
 | seedClient.config.proxy.prefetch | bool | `true` | Prefetch the whole file when a range request is proxied. The X-Dragonfly-Prefetch request header overrides it per request. |
 | seedClient.config.proxy.prefetchBandwidthLimit | string | `"10GB"` | Bandwidth limit for prefetching, in GB, MB or KB per second. Prefetching has lower priority, so the limit keeps it from starving other downloads. |
 | seedClient.config.proxy.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
 | seedClient.config.proxy.registryMirror.addr | string | `"https://index.docker.io"` | Default upstream registry of the registry mirror served by the proxy. A client selects another registry per request with the X-Dragonfly-Registry header. |
+| seedClient.config.proxy.registryMirror.cert | string | `nil` | Client certificate file path, PEM format, for registries with self-signed certificates. |
 | seedClient.config.proxy.registryMirror.enableTaskIDBasedBlobDigest | bool | `true` | Derive the task ID of OCI blob URLs (/v2/<name>/blobs/sha256:<digest>) from the blob digest instead of the full URL, so that the same blob pulled from different registries shares one task and is downloaded and stored once. |
 | seedClient.config.proxy.rules | list | `[{"regex":"blobs/sha256.*","schedulingPolicy":"auto"},{"regex":"manifests/sha256.*","schedulingPolicy":"always"}]` | Proxy rules, the first rule whose regex matches the request URL applies. regex is matched against the URL. useTLS connects to the backend over TLS. redirect rewrites the URL. filteredQueryParams are ignored when computing the task ID, so that e.g. presigned S3, GCS, OSS, OBS and COS URLs that differ only in Signature and Expires share one task. schedulingPolicy is auto or always, auto downloads files or ranges no larger than 16MiB straight from the source, always goes through the scheduler so that even small artifacts such as OCI manifests are shared between peers. Per request, the X-Dragonfly-Use-P2P header forces P2P for URLs that match no rule and X-Dragonfly-Scheduling-Policy overrides the matched schedulingPolicy. |
+| seedClient.config.proxy.server.basicAuth | object | `nil` | HTTP basic authentication with username and password. Clients send "Authorization: Basic base64(username:password)". Empty disables authentication. |
+| seedClient.config.proxy.server.caCert | string | `nil` | Root CA certificate file path, PEM format, used to sign the server certificates the proxy generates for HTTPS interception. Trust it on the clients. Empty generates a self-signed CA, and clients must skip certificate verification. |
+| seedClient.config.proxy.server.caKey | string | `nil` | Root CA key file path, PEM format, matching caCert. |
+| seedClient.config.proxy.server.ip | string | `nil` | IP address the proxy server listens on. Empty listens on all interfaces. |
 | seedClient.config.proxy.server.port | int | `4001` | Port of the HTTP proxy server. |
 | seedClient.config.proxy.server.requestRateLimit | int | `400` | Maximum requests per second on the HTTP proxy. |
 | seedClient.config.scheduler.announceInterval | string | `"1m"` | Interval at which the peer announces itself to the scheduler, including CPU, memory and other host information used for scheduling. |
@@ -667,12 +667,12 @@ helm delete dragonfly --namespace dragonfly-system
 | seedClient.config.server.adaptiveRateLimit.memoryThreshold | int | `90` | Memory usage percentage above which the system counts as overloaded. 100 ignores memory usage. |
 | seedClient.config.server.adaptiveRateLimit.shedCooldown | string | `"5s"` | Duration to keep shedding requests after the first drop, preventing oscillation. |
 | seedClient.config.server.pluginDir | string | `"/usr/local/lib/dragonfly/plugins/dfdaemon/"` | Directory to store plugins. |
-| seedClient.config.stats.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
+| seedClient.config.stats.server.ip | string | `nil` | IP address the stats server listens on. Empty listens on all interfaces. |
 | seedClient.config.stats.server.port | int | `4004` | Port of the stats server. |
 | seedClient.config.storage.dir | string | `"/var/lib/dragonfly/"` | Directory for task metadata and content. |
-| seedClient.config.storage.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | seedClient.config.storage.keep | bool | `true` | Keep task metadata and content across dfdaemon restarts. |
 | seedClient.config.storage.readBufferSize | int | `2097152` | Buffer size for reading pieces from disk. |
+| seedClient.config.storage.server.ip | string | `nil` | IP address the storage servers listen on. Empty listens on all interfaces. |
 | seedClient.config.storage.server.quicPort | int | `4006` | Port of the QUIC storage server, which serves pieces to other peers. |
 | seedClient.config.storage.server.tcpPort | int | `4005` | Port of the TCP storage server, which serves pieces to other peers. |
 | seedClient.config.storage.writeBufferSize | int | `2097152` | Buffer size for writing pieces to disk. |
