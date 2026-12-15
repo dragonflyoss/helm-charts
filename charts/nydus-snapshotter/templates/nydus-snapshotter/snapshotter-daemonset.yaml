@@ -2,157 +2,110 @@ apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: {{ template "nydus-snapshotter.fullname" . }}
+  namespace: {{ include "nydus-snapshotter.namespace" . | quote }}
   labels:
     app: {{ template "nydus-snapshotter.fullname" . }}
-    chart: {{ .Chart.Name }}-{{ .Chart.Version }}
     release: {{ .Release.Name }}
     heritage: {{ .Release.Service }}
-    component: "{{ .Values.name }}"
+    component: nydus-snapshotter
+  {{- with .Values.daemonsetAnnotations }}
   annotations:
-    {{- if .Values.daemonsetAnnotations }}
-{{ toYaml .Values.daemonsetAnnotations | indent 4 }}
-    {{- end }}
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
+  {{- with .Values.updateStrategy }}
+  updateStrategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  minReadySeconds: {{ .Values.minReadySeconds }}
   selector:
     matchLabels:
       app: {{ template "nydus-snapshotter.fullname" . }}
-      component: "{{ .Values.name }}"
-      release: {{ .Release.Name }}
+      component: nydus-snapshotter
   template:
     metadata:
       labels:
         app: {{ template "nydus-snapshotter.fullname" . }}
-        component: "{{ .Values.name }}"
-        release: {{ .Release.Name }}
-        {{- if .Values.podLabels }}
-{{ toYaml .Values.podLabels | indent 8 }}
+        component: nydus-snapshotter
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- if .Values.podAnnotations }}
       annotations:
-{{ toYaml .Values.podAnnotations | indent 8 }}
-      {{- end }}
+        checksum/config: {{ include (print $.Template.BasePath "/nydus-snapshotter/snapshotter-configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
-      serviceAccountName: {{template "nydus-snapshotter.fullname" . }}-sa
-      {{- if .Values.nodeSelector }}
+      serviceAccountName: {{ template "nydus-snapshotter.fullname" . }}
+      automountServiceAccountToken: {{ or (dig "keychain" "kube_secret" "enable" false .Values.config) (dig "installer" "node_label" "enable" false .Values.config) }}
+      hostNetwork: true
+      dnsPolicy: Default
+      {{- with .Values.nodeSelector | default .Values.global.nodeSelector }}
       nodeSelector:
-{{ toYaml .Values.nodeSelector | indent 8 }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
-      hostNetwork: {{ .Values.hostNetwork }}
-      hostPID: {{ .Values.hostPid }}
-      {{- if .Values.hostNetwork }}
-      dnsPolicy: "ClusterFirstWithHostNet"
-      {{- end }}
-      {{- if .Values.tolerations }}
+      {{- with .Values.tolerations }}
       tolerations:
-{{ toYaml .Values.tolerations | indent 8 }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
-
-      {{- if quote .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if not (kindIs "invalid" .Values.terminationGracePeriodSeconds) }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- end }}
-      {{- if and (.Capabilities.APIVersions.Has "scheduling.k8s.io/v1beta1") (.Values.priorityClassName) }}
+      {{- if .Values.priorityClassName }}
       priorityClassName: {{ .Values.priorityClassName }}
       {{- end }}
       {{- with .Values.image.pullSecrets | default .Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.hostAliases }}
-      hostAliases:
-{{ toYaml .Values.hostAliases | indent 8 }}
-      {{- end }}
       containers:
-      - name: nydus-snapshotter
+      - name: installer
         image: {{ template "nydus-snapshotter.image" . }}
-        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
         env:
-        - name: ENABLE_NYDUS_OVERLAY
-          value: "false"
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
         resources:
-{{ toYaml .Values.resources | indent 12 }}
-        {{- if .Values.containerRuntime.containerd.enable }}
-        lifecycle:
-          postStart:
-            exec:
-              command:
-              - "/bin/sh"
-              - "-c"
-              - |
-                # currently, without host pid in container, we can not nsenter with pid and can not invoke systemctl correctly.
-                nsenter -t 1 -m systemctl -- restart containerd.service
-        {{- end }}
-        {{- if .Values.args }}
-        args:
-{{ toYaml .Values.args | indent 12 }}
-        {{- end }}
-        volumeMounts:
-        - name: config
-          mountPath: "/etc/nydus/"
-        - name: nydus-lib
-          mountPath: "/var/lib/containerd-nydus"
-          mountPropagation: Bidirectional
-        - name: nydus-run
-          mountPath: "/run/containerd-nydus"
-          mountPropagation: Bidirectional
-        - name: fuse
-          mountPath: "/dev/fuse"
-
+          {{- toYaml .Values.resources | nindent 10 }}
         securityContext:
           privileged: true
-
-      initContainers:
-      {{- if .Values.containerRuntime.containerd.enable }}
-      - name: update-containerd
-        image: {{ template "nydus-snapshotter.initContainer.image" . }}
-        imagePullPolicy: {{ .Values.containerRuntime.initContainer.image.pullPolicy }}
-        resources:
-{{ toYaml .Values.resources | indent 12 }}
-        command:
-        - /bin/sh
-        - -cx
-        - |-
-          etcContainerd={{ .Values.containerRuntime.containerd.configFile }}
-
-          toml check $etcContainerd proxy_plugins.nydus
-          if [ $? -eq 0 ]; then
-            echo "nydus snapshotter has already configured."
-            exit 0
-          fi
-
-          toml set --overwrite $etcContainerd plugins.\"io.containerd.grpc.v1.cri\".containerd.discard_unpacked_layers false
-          toml set --overwrite $etcContainerd plugins.\"io.containerd.grpc.v1.cri\".containerd.disable_snapshot_annotations false
-          toml set --overwrite $etcContainerd plugins.\"io.containerd.grpc.v1.cri\".containerd.snapshotter nydus
-
-          # toml command not support to set block, so just use cat command.
-          cat << EOF >> $etcContainerd
-          [proxy_plugins]
-            [proxy_plugins.nydus]
-              type = "snapshot"
-              address = "/run/containerd-nydus/containerd-nydus-grpc.sock"
-          EOF
-
         volumeMounts:
-        - name: containerd-conf
-          mountPath: {{ .Values.containerRuntime.containerd.configFile }}
-      {{- end }}
-
+        - name: host-root
+          mountPath: /host
+          mountPropagation: HostToContainer
+        - name: dbus
+          mountPath: /run/dbus
+        - name: systemd
+          mountPath: /run/systemd
+        - name: config
+          mountPath: /etc/nydus-snapshotter
+          readOnly: true
       volumes:
+      - name: host-root
+        hostPath:
+          path: /
+          type: Directory
+      - name: dbus
+        hostPath:
+          path: /run/dbus
+          type: DirectoryOrCreate
+      - name: systemd
+        hostPath:
+          path: /run/systemd
+          type: Directory
       - name: config
         configMap:
           name: {{ template "nydus-snapshotter.fullname" . }}
-      - name: nydus-run
-        hostPath:
-          path: /run/containerd-nydus
-          type: DirectoryOrCreate
-      - name: nydus-lib
-        hostPath:
-          path: /var/lib/containerd-nydus
-          type: DirectoryOrCreate
-      - name: fuse
-        hostPath:
-          path: /dev/fuse
-      {{- if .Values.containerRuntime.containerd.enable }}
-      - name: containerd-conf
-        hostPath:
-          path: {{ .Values.containerRuntime.containerd.configFile }}
-      {{- end }}
+          items:
+          - key: config.yaml
+            path: config.yaml
+          {{- range $host, $_ := .Values.certs }}
+          - key: {{ include "nydus-snapshotter.certs.key" $host }}
+            path: {{ printf "certs.d/%s/hosts.toml" $host | quote }}
+          {{- end }}

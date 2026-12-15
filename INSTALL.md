@@ -126,45 +126,73 @@ pod/dragonfly-seed-client-2 condition met
 
 ## Install Nydus based on Helm Charts
 
-Install Nydus using the default configuration, for more information about mirrors configuration, please refer to
-[document](https://github.com/dragonflyoss/image-service/blob/master/docs/nydusd.md#enable-mirrors-for-storage-backend-recommend).
+Install the Nydus snapshotter, reading blobs through Dragonfly. Nydus daemons run on the node, outside the
+cluster DNS, so the scheduler endpoint is a scheduler Pod IP:
 
 <!-- markdownlint-disable -->
 
 ```shell
-$ curl -fsSL -o config-nydus.yaml https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/test/testdata/charts/config-nydus.yaml
-$ helm install --wait --timeout 10m --dependency-update --create-namespace --namespace nydus-snapshotter nydus-snapshotter dragonfly/nydus-snapshotter -f config-nydus.yaml
-NAME: nydus-snapshotter
-LAST DEPLOYED: Fri Apr  7 10:40:50 2023
-NAMESPACE: nydus-snapshotter
-STATUS: deployed
-REVISION: 1
-TEST SUITE: None
-NOTES:
-Thank you for installing nydus-snapshotter.
-
-Your release is named nydus-snapshotter.
-
-To learn more about the release, try:
-
-  $ helm status nydus-snapshotter
-  $ helm get all nydus-snapshotter
-```
-
-Check that Nydus is deployed successfully:
-
-```shell
-$ kubectl wait po --all -n nydus-snapshotter --for=condition=ready --timeout=1m
-pod/nydus-snapshotter-6mwlv condition met
+$ SCHEDULER_IP=$(kubectl -n dragonfly-system get pod dragonfly-scheduler-0 -o jsonpath='{.status.podIP}')
+$ helm install --wait --timeout 10m --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter --set config.nydusd.config.backend.config.dragonfly.scheduler_endpoint=http://${SCHEDULER_IP}:8002
 ```
 
 <!-- markdownlint-restore -->
 
+The DaemonSet installs the snapshotter on the node as the systemd unit `nydus-snapshotter-v3.service`.
+Check that it is active:
+
+```shell
+$ docker exec kind-control-plane systemctl is-active nydus-snapshotter-v3.service
+active
+```
+
+The chart never edits containerd's config. Point containerd 1.6 of the kind node at the snapshotter by
+rewriting `config.toml` with `cat >`, which keeps the inode kind mounted into the node, then restart containerd:
+
+```shell
+cat <<EOF > config.toml
+version = 2
+
+[debug]
+  level = "debug"
+
+[plugins."io.containerd.grpc.v1.cri".containerd]
+  discard_unpacked_layers = false
+  snapshotter = "nydus"
+  disable_snapshot_annotations = false
+  default_runtime_name = "runc"
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
+  runtime_type = "io.containerd.runc.v2"
+
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.test-handler]
+  runtime_type = "io.containerd.runc.v2"
+
+[plugins."io.containerd.grpc.v1.cri"]
+  sandbox_image = "registry.k8s.io/pause:3.5"
+  tolerate_missing_hugepages_controller = true
+  restrict_oom_score_adj = false
+
+[proxy_plugins.nydus]
+  type = "snapshot"
+  address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+  [proxy_plugins.nydus.exports]
+    root = "/var/lib/nydus-snapshotter"
+EOF
+docker exec kind-control-plane systemctl restart containerd
+```
+
+For other clusters and containerd 2.x, see the [chart document](./charts/nydus-snapshotter/README.md#configure-containerd).
+
 ## Run Nydus Image in Kubernetes
 
-Create Nginx pod configuration file `nginx-nydus.yaml` with Nydus image `ghcr.io/dragonflyoss/image-service/nginx:nydus-latest`.
-For more details about how to build nydus image, please refer to
-the [document](https://github.com/dragonflyoss/image-service/blob/master/docs/containerd-env-setup.md#convertbuild-an-image-to-nydus-format).
+The snapshotter runs Nydus v3 images. Convert an image with [nydusify](https://github.com/dragonflyoss/nydus)
+and push it to a registry the node pulls from:
+
+```shell
+sudo nydusify convert --source docker.io/library/nginx:latest --target <registry>/nginx:nydus-v3
+```
+
+Create Nginx pod configuration file `nginx-nydus.yaml` with the Nydus image `<registry>/nginx:nydus-v3`.
 
 ```shell
 cat <<EOF > nginx-nydus.yaml
@@ -175,7 +203,7 @@ metadata:
 spec:
   containers:
     - name: nginx
-      image: ghcr.io/dragonflyoss/image-service/nginx:nydus-latest
+      image: <registry>/nginx:nydus-v3
       imagePullPolicy: Always
       command: ["sh", "-c"]
       args:
@@ -205,14 +233,15 @@ Mon Apr 10 07:57:38 UTC 2023
 
 ## Verify downloaded Nydus image via Dragonfly
 
-Verify downloaded Nydus image via Dragonfly based on mirror mode:
+Verify that the Nydus daemon read image blobs through Dragonfly seed peers via the snapshotter metrics on the node and the Dragonfly seed client logs:
 
 <!-- markdownlint-disable -->
 
 ```shell
-$ CLIENT_POD_NAME=`kubectl -n dragonfly-system get pod -l component=client --no-headers -o custom-columns=NAME:metadata.name`
-$ kubectl -n dragonfly-system exec -it ${CLIENT_POD_NAME} -- sh -c 'grep "download task succeeded" /var/log/dragonfly/dfdaemon/dfdaemon.log'
-2024-05-28T12:36:24.861903Z INFO download_task: dragonfly-client/src/grpc/dfdaemon_download.rs:276: download task succeeded host_id="127.0.0.1-kind-worker" task_id="4535f073321f0d1908b8c3ad63a1d59324573c0083961c5bcb7f38ac72ad598d" peer_id="127.0.0.1-kind-worker-13095fb5-786a-4908-b8c1-744be144b383"
+$ docker exec kind-control-plane curl -fsSL http://127.0.0.1:4010/metrics | grep 'nydus_backend_read_total{.*source="dragonfly"'
+nydus_backend_read_total{chain_id="sha256:0123456789abcdef...",image="<registry>/nginx:nydus-v3",source="dragonfly",type="ondemand"} 4
+$ kubectl -n dragonfly-system logs -l component=seed-client --tail=-1 | grep "download task succeeded"
+2024-05-28T12:36:24.861903Z INFO download_task: dragonfly-client/src/grpc/dfdaemon_download.rs:276: download task succeeded host_id="10.244.0.6-dragonfly-seed-client-0" task_id="4535f073321f0d1908b8c3ad63a1d59324573c0083961c5bcb7f38ac72ad598d" peer_id="10.244.0.6-dragonfly-seed-client-0-13095fb5-786a-4908-b8c1-744be144b383"
 ```
 
 <!-- markdownlint-restore -->
@@ -229,7 +258,7 @@ please refer to [document](https://d7y.io/docs/setup/integration/nydus).
 If you are using Dragonfly and Nydus in [Alibaba Cloud ACK](https://www.alibabacloud.com/product/kubernetes),
 you should follow the steps when deploying Dragonfly.
 
-Create Draognfly configuration file `d7y-config.yaml`, configuration content is as follows:
+Create Dragonfly configuration file `d7y-config.yaml`, configuration content is as follows:
 
 <!-- markdownlint-disable -->
 
@@ -266,7 +295,7 @@ Install Dragonfly using the params:
 
 ```shell
 $ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-$ helm install --wait --timeout 10m --dependency-update --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true-f d7y-config.yaml
+$ helm install --wait --timeout 10m --dependency-update --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly --set client.config.proxy.prefetch=true,seedClient.config.proxy.prefetch=true -f d7y-config.yaml
 NAME: dragonfly
 LAST DEPLOYED: Fri Apr  7 10:35:12 2023
 NAMESPACE: dragonfly-system

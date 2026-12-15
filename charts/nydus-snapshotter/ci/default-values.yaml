@@ -1,0 +1,10 @@
+# Chart-testing (ct lint/install) values: install with the default values.
+resources:
+  requests:
+    cpu: '0'
+    memory: '0'
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
