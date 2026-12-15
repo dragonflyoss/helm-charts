@@ -215,7 +215,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.cgroup.manager | string | `"systemd"` | Cgroup manager for nydus daemon and preheat processes, one of systemd or cgroupfs. Changing manager or parent requires draining the node before restarting the snapshotter. |
 | config.cgroup.memory_high | string | `"6GiB"` | memory.high of the parent cgroup, 0 for no limit. |
 | config.cgroup.memory_max | string | `"8GiB"` | memory.max of the parent cgroup, the total of every nydus daemon, 0 for no limit. Add it to kubelet's systemReserved. |
-| config.cgroup.parent | string | `""` | Parent cgroup holding the total budget below: a systemd slice name (default system-nydusd.slice) or a cgroupfs path (default /nydusd). Empty uses the default for cgroup.manager. |
+| config.cgroup.parent | string | `"system-nydusd.slice"` | Parent cgroup holding the total budget below: a systemd slice name (e.g. system-nydusd.slice) with systemd, or an absolute cgroup v2 path (e.g. /nydusd) with cgroupfs. |
 | config.containerd.addr | string | `"/run/containerd/containerd.sock"` | Host socket of containerd. A preheat asks it for the layers of an image, and the installer whether it has loaded the snapshotter. |
 | config.gc.interval | string | `"15m"` | Interval of the blob cache GC. |
 | config.gc.policy.blob_ttl | string | `"720h"` | Evict blobs unused for longer than this. |

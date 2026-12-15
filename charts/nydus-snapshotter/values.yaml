@@ -102,9 +102,9 @@ config:
     # -- Cgroup manager for nydus daemon and preheat processes, one of systemd or cgroupfs.
     # Changing manager or parent requires draining the node before restarting the snapshotter.
     manager: systemd
-    # -- Parent cgroup holding the total budget below: a systemd slice name (default system-nydusd.slice)
-    # or a cgroupfs path (default /nydusd). Empty uses the default for cgroup.manager.
-    parent: ''
+    # -- Parent cgroup holding the total budget below: a systemd slice name (e.g. system-nydusd.slice)
+    # with systemd, or an absolute cgroup v2 path (e.g. /nydusd) with cgroupfs.
+    parent: system-nydusd.slice
     # -- memory.max of the parent cgroup, the total of every nydus daemon, 0 for no limit. Add it to
     # kubelet's systemReserved.
     memory_max: 8GiB
