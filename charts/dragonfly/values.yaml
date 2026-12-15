@@ -450,8 +450,9 @@ scheduler:
       advertiseIP: ''
       # -- Port advertised to peers and the manager.
       advertisePort: 8002
-      # -- IP address the gRPC server listens on.
-      listenIP: '0.0.0.0'
+      # -- IP address the gRPC server listens on. Empty listens on 0.0.0.0, or :: when
+      # scheduler.config.network.enableIPv6 is true.
+      listenIP: ''
       # -- Port the gRPC server listens on.
       port: 8002
       # -- (object) mTLS configuration of the gRPC server with the caCert, cert and key file paths.
@@ -1339,7 +1340,8 @@ client:
         # -- Log level, one of trace, debug, info, warn or error.
         level: info
       proxy:
-        # -- Address of the dfdaemon proxy the container runtime is pointed at.
+        # -- Address of the dfdaemon proxy the container runtime is pointed at. Set to
+        # http://[::1]:4001 on IPv6-only nodes.
         addr: http://127.0.0.1:4001
       # containerRuntime selects the runtime dfinit configures, exactly one of containerd, crio,
       # podman or docker. dfinit rewrites a configuration file only when its contents changed and,

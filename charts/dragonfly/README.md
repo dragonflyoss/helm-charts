@@ -227,7 +227,7 @@ helm delete dragonfly --namespace dragonfly-system
 | client.dfinit.config.containerRuntime.containerd.proxyAllRegistries | bool | `true` | Write a catch-all _default/hosts.toml so that registries not listed in registries are also proxied through dfdaemon, which infers the upstream registry from the ns= query parameter containerd appends. Listed registries keep their own hosts.toml and take precedence. |
 | client.dfinit.config.containerRuntime.containerd.registries | list | `[{"capabilities":["pull","resolve"],"hostNamespace":"docker.io","serverAddr":"https://index.docker.io","skipVerify":true},{"capabilities":["pull","resolve"],"hostNamespace":"ghcr.io","serverAddr":"https://ghcr.io","skipVerify":true}]` | Registries proxied through dfdaemon, each written as hosts.toml under config_path. hostNamespace is the registry host, e.g. docker.io or ghcr.io, and serverAddr its default server. capabilities, skipVerify and ca map to the containerd hosts.toml fields, refer to https://github.com/containerd/containerd/blob/main/docs/hosts.md. |
 | client.dfinit.config.log.level | string | `"info"` | Log level, one of trace, debug, info, warn or error. |
-| client.dfinit.config.proxy.addr | string | `"http://127.0.0.1:4001"` | Address of the dfdaemon proxy the container runtime is pointed at. |
+| client.dfinit.config.proxy.addr | string | `"http://127.0.0.1:4001"` | Address of the dfdaemon proxy the container runtime is pointed at. Set to http://[::1]:4001 on IPv6-only nodes. |
 | client.dfinit.enable | bool | `false` | Enable dfinit to configure the container runtime of the node to pull images through dfdaemon. |
 | client.dfinit.image.digest | string | `""` | Image digest. |
 | client.dfinit.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
@@ -528,7 +528,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.config.server.advertisePort | int | `8002` | Port advertised to peers and the manager. |
 | scheduler.config.server.cacheDir | string | `""` | Directory for the dynamic configuration cache. |
 | scheduler.config.server.dataDir | string | `""` | Directory for scheduler data. |
-| scheduler.config.server.listenIP | string | `"0.0.0.0"` | IP address the gRPC server listens on. |
+| scheduler.config.server.listenIP | string | `""` | IP address the gRPC server listens on. Empty listens on 0.0.0.0, or :: when scheduler.config.network.enableIPv6 is true. |
 | scheduler.config.server.logDir | string | `""` | Log directory. |
 | scheduler.config.server.logLevel | string | `"info"` | Log level, one of debug, info, warn, error, panic or fatal. |
 | scheduler.config.server.pluginDir | string | `""` | Plugin directory. |
