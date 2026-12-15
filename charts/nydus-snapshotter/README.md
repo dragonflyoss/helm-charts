@@ -262,13 +262,23 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | image.registry | string | `"docker.io"` | Image registry. |
 | image.repository | string | `"dragonflyoss/nydus-snapshotter"` | Image repository. The image carries the nydus-snapshotter and nydus binaries, the systemd unit and the default config the installer copies to the host. |
 | image.tag | string | `""` (defaults to the chart appVersion). | Image tag, a nydus release tag. |
-| minReadySeconds | int | `30` | Seconds a new Pod has to stay ready before the rollout counts it as available. The installer has no readiness probe and one that fails exits within seconds, so with this a rollout stops at updateStrategy.rollingUpdate.maxUnavailable instead of replacing the installer on every node. |
+| livenessProbe.failureThreshold | int | `2` | Failure threshold before the container is restarted. |
+| livenessProbe.initialDelaySeconds | int | `15` | Initial delay before the first probe. |
+| livenessProbe.periodSeconds | int | `10` | Period (in seconds) between probe attempts. |
+| livenessProbe.successThreshold | int | `1` | Success threshold for liveness probe. Must be 1 for liveness probes. |
+| livenessProbe.timeoutSeconds | int | `3` | Probe timeout (in seconds). |
+| minReadySeconds | int | `30` | Seconds a new Pod has to stay ready before the rollout counts it as available. |
 | nameOverride | string | `""` | Override the chart name used in resource names. |
 | namespaceOverride | string | `""` | Override the namespace the resources are installed into. |
 | nodeSelector | object | `{}` (defaults to global.nodeSelector). | Node labels for pod assignment. |
 | podAnnotations | object | `{}` | Pod annotations. |
 | podLabels | object | `{}` | Pod labels. |
 | priorityClassName | string | `"system-node-critical"` | Pod priority class name. The nodes depend on the snapshotter, so the installer is critical to them. |
+| readinessProbe.failureThreshold | int | `2` | Failure threshold before the container is marked as not ready. |
+| readinessProbe.initialDelaySeconds | int | `10` | Initial delay before the first probe. |
+| readinessProbe.periodSeconds | int | `10` | Period (in seconds) between probe attempts. |
+| readinessProbe.successThreshold | int | `1` | Success threshold for readiness probe. |
+| readinessProbe.timeoutSeconds | int | `3` | Probe timeout (in seconds). |
 | resources | object | `{"requests":{"cpu":"10m","memory":"32Mi"}}` | Container resource requests and limits. |
 | terminationGracePeriodSeconds | string | `nil` | Seconds the Pod is given to terminate gracefully. |
 | tolerations | list | `[{"operator":"Exists"}]` | List of node taints to tolerate. The default tolerates every taint, so every node gets the snapshotter. |
