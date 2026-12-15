@@ -3,6 +3,71 @@ entries:
   dragonfly:
   - annotations:
       artifacthub.io/changes: |
+        - Bump Dragonfly to v2.5.5 and Dragonfly Client to v1.5.16.
+      artifacthub.io/images: |
+        - name: manager
+          image: dragonflyoss/manager:v2.5.5
+        - name: scheduler
+          image: dragonflyoss/scheduler:v2.5.5
+        - name: client
+          image: dragonflyoss/client:v1.5.16
+        - name: seed-client
+          image: dragonflyoss/client:v1.5.16
+        - name: dfinit
+          image: dragonflyoss/dfinit:v1.5.16
+        - name: injector
+          image: dragonflyoss/injector:v0.1.0
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/dragonfly
+        - name: Source
+          url: https://github.com/dragonflyoss/client
+    apiVersion: v2
+    appVersion: 2.5.5
+    created: "2026-12-15T11:14:21.144856886Z"
+    dependencies:
+    - condition: mysql.enable
+      name: mysql
+      repository: https://charts.bitnami.com/bitnami
+      version: 11.1.20
+    - condition: postgres.enable
+      name: postgres
+      repository: https://cloudpirates-io.github.io/helm-charts
+      version: 0.22.0
+    - alias: redis
+      condition: redis.enable
+      name: valkey
+      repository: https://valkey.io/valkey-helm/
+      version: 1.0.0
+    description: Dragonfly is an intelligent P2P based image and file distribution
+      system
+    digest: 55f9e3292a5864ca8b1ac3cbcd44cd5215344b9f95c09cd2bda6d5b3167a44f7
+    home: https://d7y.io/
+    icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
+    keywords:
+    - dragonfly
+    - d7y
+    - P2P
+    - image
+    maintainers:
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    - email: aiopsclub@163.com
+      name: yxxhero
+    - email: majinjing3@gmail.com
+      name: jim3ma
+    name: dragonfly
+    sources:
+    - https://github.com/dragonflyoss/dragonfly
+    - https://github.com/dragonflyoss/client
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/dragonfly-1.11.3/dragonfly-1.11.3.tgz
+    version: 1.11.3
+  - annotations:
+      artifacthub.io/changes: |
         - Default `scheduler.config.server.listenIP` to empty so the scheduler follows `network.enableIPv6`.
       artifacthub.io/images: |
         - name: manager
@@ -21043,6 +21108,49 @@ entries:
   nydus-snapshotter:
   - annotations:
       artifacthub.io/changes: |
+        - Bump Nydus Snapshotter to v3.0.0-rc.4.
+      artifacthub.io/images: |
+        - name: nydus-snapshotter
+          image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.4
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/nydus
+    apiVersion: v2
+    appVersion: v3.0.0-rc.4
+    created: "2026-12-15T11:14:21.406163097Z"
+    description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3
+      images, installed on every node as a host systemd unit by a DaemonSet.
+    digest: 7f97623bbe9a1633b1a6d0d1957976a7eca87c7f34bb2bd8db27233850e9586e
+    home: https://github.com/dragonflyoss/nydus
+    icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
+    keywords:
+    - nydus
+    - nydus-snapshotter
+    - containerd
+    - snapshotter
+    - dragonfly
+    - d7y
+    - image
+    maintainers:
+    - email: adamqqq@163.com
+      name: adam3q
+    - email: imeoer@gmail.com
+      name: imeoer
+    - email: lb203159@antgroup.com
+      name: liubin
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    name: nydus-snapshotter
+    sources:
+    - https://github.com/dragonflyoss/nydus
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-2.0.1/nydus-snapshotter-2.0.1.tgz
+    version: 2.0.1
+  - annotations:
+      artifacthub.io/changes: |
         - Remove `kubeVersion` from `Chart.yaml`.
         - Use the `dragonfly-system` namespace and generic placeholders in docs and value comments.
       artifacthub.io/images: |
@@ -21566,4 +21674,4 @@ entries:
     urls:
     - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-0.0.1/nydus-snapshotter-0.0.1.tgz
     version: 0.0.1
-generated: "2026-12-15T07:21:15.53491464Z"
+generated: "2026-12-15T11:14:21.407767247Z"
