@@ -21,7 +21,7 @@ global:
 
 image:
   # -- Image registry.
-  registry: ghcr.io
+  registry: docker.io
   # -- Image repository. The image carries the nydus-snapshotter and nydus binaries, the systemd unit
   # and the default config the installer copies to the host.
   repository: dragonflyoss/nydus-snapshotter

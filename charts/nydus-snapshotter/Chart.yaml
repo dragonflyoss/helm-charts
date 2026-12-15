@@ -16,7 +16,7 @@ keywords:
   - image
 
 maintainers:
-  - name: adamqqqplay
+  - name: adam3q
     email: adamqqq@163.com
   - name: imeoer
     email: imeoer@gmail.com
@@ -47,4 +47,4 @@ annotations:
       url: https://github.com/dragonflyoss/nydus
   artifacthub.io/images: |
     - name: nydus-snapshotter
-      image: ghcr.io/dragonflyoss/nydus-snapshotter:v3.0.0-rc.3
+      image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.3

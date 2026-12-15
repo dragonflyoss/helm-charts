@@ -262,7 +262,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | image.digest | string | `""` | Image digest. |
 | image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | image.pullSecrets | list | `[]` (defaults to global.imagePullSecrets). | Image pull secrets, as a list of references by name. |
-| image.registry | string | `"ghcr.io"` | Image registry. |
+| image.registry | string | `"docker.io"` | Image registry. |
 | image.repository | string | `"dragonflyoss/nydus-snapshotter"` | Image repository. The image carries the nydus-snapshotter and nydus binaries, the systemd unit and the default config the installer copies to the host. |
 | image.tag | string | `""` (defaults to the chart appVersion). | Image tag, a nydus release tag. |
 | minReadySeconds | int | `30` | Seconds a new Pod has to stay ready before the rollout counts it as available. The installer has no readiness probe and one that fails exits within seconds, so with this a rollout stops at updateStrategy.rollingUpdate.maxUnavailable instead of replacing the installer on every node. |
