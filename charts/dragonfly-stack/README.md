@@ -37,8 +37,6 @@ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack
 ```
 
-`nydus-snapshotter` sets `priorityClassName: system-node-critical` by default. Some clusters admit `system-node-critical` Pods outside `kube-system` only with a ResourceQuota for that priority class; on those clusters, set `nydus-snapshotter.namespaceOverride: kube-system` (or add a ResourceQuota in `dragonfly-system`).
-
 Check the Dragonfly Pods with `kubectl -n dragonfly-system get pods` and the snapshotter on a node with `systemctl status nydus-snapshotter-v3.service`.
 
 ### Connect Nydus to Dragonfly
@@ -86,7 +84,7 @@ Add `nydus-snapshotter.config.cgroup.memory_max` (`8GiB` by default) to kubelet'
 
 ### Install with custom configuration
 
-Create a `values.yaml` file. This example enables the Dragonfly manager backed by external MySQL and Redis, installs the `nydus-snapshotter` DaemonSet into `kube-system`, points Nydus daemons at the Dragonfly scheduler, reads registry credentials from labelled secrets and labels ready nodes:
+Create a `values.yaml` file. This example enables the Dragonfly manager backed by external MySQL and Redis, points Nydus daemons at the Dragonfly scheduler, reads registry credentials from labelled secrets and labels ready nodes:
 
 ```yaml
 dragonfly:
@@ -107,12 +105,11 @@ dragonfly:
     password: dragonfly
 
 nydus-snapshotter:
-  namespaceOverride: kube-system
   config:
     keychain:
       kube_secret:
         enable: true
-        label_selector: app=cr-credential
+        label_selector: app=registry-credential
     nydusd:
       config:
         backend:
@@ -210,7 +207,6 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | global.storageClass | string | `""` | Global StorageClass for persistent volumes. |
 | nydus-snapshotter.config.nydusd.config.backend.config.dragonfly.scheduler_endpoint | string | `""` | Dragonfly scheduler address with the scheme, e.g. http://<dragonfly-scheduler-host>:8002, to read blobs through Dragonfly seed peers. Daemons run on the host, so the node resolves and reaches it, usually without the cluster DNS. Empty reads from the registry directly. |
 | nydus-snapshotter.enable | bool | `true` | Deploy the nydus-snapshotter subchart. |
-| nydus-snapshotter.namespaceOverride | string | `""` | Override the namespace the nydus-snapshotter resources are installed into, e.g. `kube-system` on clusters that restrict `system-node-critical` Pods to it. |
 
 ## Chart dependencies
 

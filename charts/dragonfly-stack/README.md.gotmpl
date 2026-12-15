@@ -37,8 +37,6 @@ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack
 ```
 
-`nydus-snapshotter` sets `priorityClassName: system-node-critical` by default. Some clusters admit `system-node-critical` Pods outside `kube-system` only with a ResourceQuota for that priority class; on those clusters, set `nydus-snapshotter.namespaceOverride: kube-system` (or add a ResourceQuota in `dragonfly-system`).
-
 Check the Dragonfly Pods with `kubectl -n dragonfly-system get pods` and the snapshotter on a node with `systemctl status nydus-snapshotter-v3.service`.
 
 ### Connect Nydus to Dragonfly
@@ -86,7 +84,7 @@ Add `nydus-snapshotter.config.cgroup.memory_max` (`8GiB` by default) to kubelet'
 
 ### Install with custom configuration
 
-Create a `values.yaml` file. This example enables the Dragonfly manager backed by external MySQL and Redis, installs the `nydus-snapshotter` DaemonSet into `kube-system`, points Nydus daemons at the Dragonfly scheduler, reads registry credentials from labelled secrets and labels ready nodes:
+Create a `values.yaml` file. This example enables the Dragonfly manager backed by external MySQL and Redis, points Nydus daemons at the Dragonfly scheduler, reads registry credentials from labelled secrets and labels ready nodes:
 
 ```yaml
 dragonfly:
@@ -107,12 +105,11 @@ dragonfly:
     password: dragonfly
 
 nydus-snapshotter:
-  namespaceOverride: kube-system
   config:
     keychain:
       kube_secret:
         enable: true
-        label_selector: app=cr-credential
+        label_selector: app=registry-credential
     nydusd:
       config:
         backend:

@@ -25,9 +25,6 @@ dragonfly:
 nydus-snapshotter:
   # -- Deploy the nydus-snapshotter subchart.
   enable: true
-  # -- Override the namespace the nydus-snapshotter resources are installed into,
-  # e.g. `kube-system` on clusters that restrict `system-node-critical` Pods to it.
-  namespaceOverride: ''
   config:
     nydusd:
       config:

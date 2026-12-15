@@ -95,7 +95,7 @@ config:
       # a ClusterRole with list and watch on every secret in the cluster, as RBAC cannot narrow secrets
       # by type or label, and mounts the service account token the installer copies to the host.
       enable: false
-      # -- Label selector narrowing the watched secrets, e.g. app=cr-credential. Empty watches every
+      # -- Label selector narrowing the watched secrets, e.g. app=registry-credential. Empty watches every
       # dockerconfigjson secret.
       label_selector: ''
   cgroup:
@@ -178,7 +178,7 @@ config:
             # -- Retries of a request to the registry.
             max_retries: 3
             proxy:
-              # -- HTTP forward proxy of every registry request with its scheme, e.g. http://10.0.0.1:3128,
+              # -- HTTP forward proxy of every registry request with its scheme, e.g. http://<proxy-host>:3128,
               # empty to connect to the registry. Not used with Dragonfly.
               addr: ''
           dragonfly:

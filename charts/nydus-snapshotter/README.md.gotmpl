@@ -8,7 +8,7 @@ Installs the [Nydus](https://github.com/dragonflyoss/nydus) v3 snapshotter on ev
 
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter
 ```
 
 Then point containerd at the snapshotter on every node, see [Configure containerd](#configure-containerd).
@@ -46,12 +46,9 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 
 ### Install the chart
 
-Install into `kube-system`. Some clusters admit `system-node-critical` Pods in other namespaces only with a
-ResourceQuota for that priority class.
-
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter
 ```
 
 Check a node with `systemctl status nydus-snapshotter-v3.service`.
@@ -147,7 +144,7 @@ config:
   keychain:
     kube_secret:
       enable: true
-      label_selector: app=cr-credential
+      label_selector: app=registry-credential
   nydusd:
     config:
       backend:
@@ -173,12 +170,12 @@ Install nydus-snapshotter chart with release name `nydus-snapshotter`:
 
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter -f values.yaml
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter -f values.yaml
 ```
 
 ### Upgrade from 0.x
 
-Chart 1.0.0 replaces the v2 snapshotter of chart 0.x, which ran in the Pod and edited containerd's config.
+Chart 1.0.0+ replaces the v2 snapshotter of chart 0.x, which ran in the Pod and edited containerd's config.
 Never `helm upgrade` a 0.x release: the values are incompatible, and the upgrade fails on the immutable
 DaemonSet selector after it has replaced the ConfigMap. Uninstall the 0.x release, drain or reimage its nodes,
 then install this chart.
@@ -189,7 +186,7 @@ Uninstall the `nydus-snapshotter` release, which leaves the snapshotter running 
 `config.installer.node_label.enable` its post-delete hook removes the node label:
 
 ```shell
-helm delete nydus-snapshotter --namespace kube-system
+helm delete nydus-snapshotter --namespace dragonfly-system
 ```
 
 Then on each node drain it, revert containerd's config, restart containerd, and stop the snapshotter and its

@@ -133,7 +133,7 @@ cluster DNS, so the scheduler endpoint is a scheduler Pod IP:
 
 ```shell
 $ SCHEDULER_IP=$(kubectl -n dragonfly-system get pod dragonfly-scheduler-0 -o jsonpath='{.status.podIP}')
-$ helm install --wait --timeout 10m --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter --set config.nydusd.config.backend.config.dragonfly.scheduler_endpoint=http://${SCHEDULER_IP}:8002
+$ helm install --wait --timeout 10m --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter --set config.nydusd.config.backend.config.dragonfly.scheduler_endpoint=http://${SCHEDULER_IP}:8002
 ```
 
 <!-- markdownlint-restore -->

@@ -8,7 +8,7 @@ Installs the [Nydus](https://github.com/dragonflyoss/nydus) v3 snapshotter on ev
 
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter
 ```
 
 Then point containerd at the snapshotter on every node, see [Configure containerd](#configure-containerd).
@@ -46,12 +46,9 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 
 ### Install the chart
 
-Install into `kube-system`. Some clusters admit `system-node-critical` Pods in other namespaces only with a
-ResourceQuota for that priority class.
-
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter
 ```
 
 Check a node with `systemctl status nydus-snapshotter-v3.service`.
@@ -147,7 +144,7 @@ config:
   keychain:
     kube_secret:
       enable: true
-      label_selector: app=cr-credential
+      label_selector: app=registry-credential
   nydusd:
     config:
       backend:
@@ -173,12 +170,12 @@ Install nydus-snapshotter chart with release name `nydus-snapshotter`:
 
 ```shell
 helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
-helm install --namespace kube-system nydus-snapshotter dragonfly/nydus-snapshotter -f values.yaml
+helm install --create-namespace --namespace dragonfly-system nydus-snapshotter dragonfly/nydus-snapshotter -f values.yaml
 ```
 
 ### Upgrade from 0.x
 
-Chart 1.0.0 replaces the v2 snapshotter of chart 0.x, which ran in the Pod and edited containerd's config.
+Chart 1.0.0+ replaces the v2 snapshotter of chart 0.x, which ran in the Pod and edited containerd's config.
 Never `helm upgrade` a 0.x release: the values are incompatible, and the upgrade fails on the immutable
 DaemonSet selector after it has replaced the ConfigMap. Uninstall the 0.x release, drain or reimage its nodes,
 then install this chart.
@@ -189,7 +186,7 @@ Uninstall the `nydus-snapshotter` release, which leaves the snapshotter running 
 `config.installer.node_label.enable` its post-delete hook removes the node label:
 
 ```shell
-helm delete nydus-snapshotter --namespace kube-system
+helm delete nydus-snapshotter --namespace dragonfly-system
 ```
 
 Then on each node drain it, revert containerd's config, restart containerd, and stop the snapshotter and its
@@ -227,7 +224,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.installer.sync_interval | string | `"1m"` | How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and, with config.keychain.kube_secret.enable, its service account token to /run/nydus-snapshotter/kubernetes/, and checks the node label. It stays well within the hour the token lives. |
 | config.keychain.docker_config.path | string | `""` | Host path of a docker config.json with registry credentials. Empty follows kubelet's search order, /var/lib/kubelet/config.json, /root/.docker/config.json then /.docker/config.json. Only auths is read. |
 | config.keychain.kube_secret.enable | bool | `false` | Read registry credentials from kubernetes.io/dockerconfigjson secrets in all namespaces. It renders a ClusterRole with list and watch on every secret in the cluster, as RBAC cannot narrow secrets by type or label, and mounts the service account token the installer copies to the host. |
-| config.keychain.kube_secret.label_selector | string | `""` | Label selector narrowing the watched secrets, e.g. app=cr-credential. Empty watches every dockerconfigjson secret. |
+| config.keychain.kube_secret.label_selector | string | `""` | Label selector narrowing the watched secrets, e.g. app=registry-credential. Empty watches every dockerconfigjson secret. |
 | config.log.level | string | `"info"` | Log level of the snapshotter, one of trace, debug, info, warn or error. |
 | config.metrics.addr | string | `"127.0.0.1:4010"` | Address of /metrics in the host network namespace, empty to disable. |
 | config.nydusd.config.backend.config.dragonfly.max_retries | int | `1` | Retries of an on-demand read on the next seed peer, at most 3. |
@@ -239,7 +236,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.nydusd.config.backend.config.fallback.request_read_timeout | string | `"5s"` | Longest wait for the connection, the response and each part of its body of a fallback request. |
 | config.nydusd.config.backend.config.fallback.request_timeout | string | `"1m"` | Timeout of a request an on-demand read falls back to the registry with, when Dragonfly or the proxy cannot serve it. |
 | config.nydusd.config.backend.config.http.max_retries | int | `3` | Retries of a request to the registry. |
-| config.nydusd.config.backend.config.http.proxy.addr | string | `""` | HTTP forward proxy of every registry request with its scheme, e.g. http://10.0.0.1:3128, empty to connect to the registry. Not used with Dragonfly. |
+| config.nydusd.config.backend.config.http.proxy.addr | string | `""` | HTTP forward proxy of every registry request with its scheme, e.g. http://<proxy-host>:3128, empty to connect to the registry. Not used with Dragonfly. |
 | config.nydusd.config.backend.config.http.request_read_timeout | string | `"5s"` | Longest wait for the connection, the response and each part of its body. |
 | config.nydusd.config.backend.config.http.request_timeout | string | `"1m"` | Timeout of a request to the registry, its body included. |
 | config.nydusd.config.prefetch.concurrent_blob_count | int | `4` | Number of blobs prefetched at once. |
