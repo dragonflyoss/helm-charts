@@ -20746,6 +20746,80 @@ entries:
   dragonfly-stack:
   - annotations:
       artifacthub.io/changes: |
+        - Update the `dragonfly` dependency to `1.11.1` (Dragonfly `v2.5.5-rc.0` and Dragonfly Client `v1.5.15`, manager disabled by default, Valkey and optional PostgreSQL support).
+        - Update the `nydus-snapshotter` dependency to `1.0.0` (Nydus `v3.0.0-rc.3` host systemd installer). Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
+        - Replace the duplicated subchart values in `values.yaml` with minimal overrides so unmentioned keys inherit the pinned subcharts' defaults, and align toggle keys to `dragonfly.enable` and `nydus-snapshotter.enable` to match `Chart.yaml` conditions.
+        - Add `templates/NOTES.txt` with consolidated post-install, Dragonfly scheduler wiring, containerd 1.6/2.x and uninstall instructions.
+        - Add `ci/default-values.yaml` for chart-testing and exclude `README.md.gotmpl` and `ci/` from chart packages.
+      artifacthub.io/images: |
+        - name: manager
+          image: dragonflyoss/manager:v2.5.5-rc.0
+        - name: scheduler
+          image: dragonflyoss/scheduler:v2.5.5-rc.0
+        - name: client
+          image: dragonflyoss/client:v1.5.15
+        - name: seed-client
+          image: dragonflyoss/client:v1.5.15
+        - name: dfinit
+          image: dragonflyoss/dfinit:v1.5.15
+        - name: injector
+          image: dragonflyoss/injector:v0.1.0
+        - name: nydus-snapshotter
+          image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.3
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/dragonfly
+        - name: Source
+          url: https://github.com/dragonflyoss/client
+        - name: Source
+          url: https://github.com/dragonflyoss/nydus
+    apiVersion: v2
+    appVersion: 2.5.5
+    created: "2026-12-15T05:59:13.118656458Z"
+    dependencies:
+    - condition: dragonfly.enable
+      name: dragonfly
+      repository: https://dragonflyoss.github.io/helm-charts/
+      version: 1.11.1
+    - condition: nydus-snapshotter.enable
+      name: nydus-snapshotter
+      repository: https://dragonflyoss.github.io/helm-charts/
+      version: 1.0.0
+    description: Umbrella chart that installs Dragonfly and the Nydus v3 snapshotter
+      as a single release.
+    digest: e2c3d57abec1de9bfee9fb246fe764b9e073ce89f71b543068db078b7ce29995
+    home: https://d7y.io/
+    icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
+    keywords:
+    - dragonfly-stack
+    - dragonfly
+    - nydus
+    - nydus-snapshotter
+    - containerd
+    - snapshotter
+    - d7y
+    - P2P
+    - image
+    maintainers:
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    - email: imeoer@gmail.com
+      name: imeoer
+    - email: adamqqq@163.com
+      name: adam3q
+    name: dragonfly-stack
+    sources:
+    - https://github.com/dragonflyoss/dragonfly
+    - https://github.com/dragonflyoss/client
+    - https://github.com/dragonflyoss/nydus
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/dragonfly-stack-1.0.0/dragonfly-stack-1.0.0.tgz
+    version: 1.0.0
+  - annotations:
+      artifacthub.io/changes: |
         - Rename repo Dragonfly2 to dragonfly.
       artifacthub.io/links: |
         - name: Chart Source
@@ -20902,6 +20976,50 @@ entries:
     - https://github.com/dragonflyoss/helm-charts/releases/download/dragonfly-stack-0.1.0/dragonfly-stack-0.1.0.tgz
     version: 0.1.0
   nydus-snapshotter:
+  - annotations:
+      artifacthub.io/changes: |
+        - Remove `kubeVersion` from `Chart.yaml`.
+        - Use the `dragonfly-system` namespace and generic placeholders in docs and value comments.
+      artifacthub.io/images: |
+        - name: nydus-snapshotter
+          image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.3
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/nydus
+    apiVersion: v2
+    appVersion: v3.0.0-rc.3
+    created: "2026-12-15T05:59:13.343605095Z"
+    description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3
+      images, installed on every node as a host systemd unit by a DaemonSet.
+    digest: 5bf890892b69c033ac46a4165fe5d59d04b37233e5572086f14df238ad3544aa
+    home: https://github.com/dragonflyoss/nydus
+    icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
+    keywords:
+    - nydus
+    - nydus-snapshotter
+    - containerd
+    - snapshotter
+    - dragonfly
+    - d7y
+    - image
+    maintainers:
+    - email: adamqqq@163.com
+      name: adam3q
+    - email: imeoer@gmail.com
+      name: imeoer
+    - email: lb203159@antgroup.com
+      name: liubin
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    name: nydus-snapshotter
+    sources:
+    - https://github.com/dragonflyoss/nydus
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-2.0.0/nydus-snapshotter-2.0.0.tgz
+    version: 2.0.0
   - annotations:
       artifacthub.io/changes: |
         - Rewrite the chart for the Nydus v3 snapshotter of https://github.com/dragonflyoss/nydus. Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
@@ -21383,4 +21501,4 @@ entries:
     urls:
     - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-0.0.1/nydus-snapshotter-0.0.1.tgz
     version: 0.0.1
-generated: "2026-12-15T03:31:26.677590627Z"
+generated: "2026-12-15T05:59:13.344029854Z"
