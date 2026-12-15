@@ -1,0 +1,43 @@
+# Chart-testing (ct lint/install) values: install the stack with the default values,
+# running Dragonfly without the manager alongside the Nydus v3 snapshotter installer.
+dragonfly:
+  scheduler:
+    resources:
+      requests:
+        cpu: '0'
+        memory: '0'
+    initContainer:
+      resources:
+        requests:
+          cpu: '0'
+          memory: '0'
+  seedClient:
+    resources:
+      requests:
+        cpu: '0'
+        memory: '0'
+    initContainer:
+      resources:
+        requests:
+          cpu: '0'
+          memory: '0'
+  client:
+    resources:
+      requests:
+        cpu: '0'
+        memory: '0'
+    initContainer:
+      resources:
+        requests:
+          cpu: '0'
+          memory: '0'
+nydus-snapshotter:
+  resources:
+    requests:
+      cpu: '0'
+      memory: '0'
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
