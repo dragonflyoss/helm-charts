@@ -3,7 +3,7 @@ name: dragonfly-stack
 description: Umbrella chart that installs Dragonfly and the Nydus v3 snapshotter as a single release.
 icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
 type: application
-version: 1.0.0
+version: 1.0.1
 appVersion: 2.5.5
 keywords:
   - dragonfly-stack
@@ -33,11 +33,8 @@ sources:
 
 annotations:
   artifacthub.io/changes: |
-    - Update the `dragonfly` dependency to `1.11.1` (Dragonfly `v2.5.5-rc.0` and Dragonfly Client `v1.5.15`, manager disabled by default, Valkey and optional PostgreSQL support).
-    - Update the `nydus-snapshotter` dependency to `1.0.0` (Nydus `v3.0.0-rc.3` host systemd installer). Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
-    - Replace the duplicated subchart values in `values.yaml` with minimal overrides so unmentioned keys inherit the pinned subcharts' defaults, and align toggle keys to `dragonfly.enable` and `nydus-snapshotter.enable` to match `Chart.yaml` conditions.
-    - Add `templates/NOTES.txt` with consolidated post-install, Dragonfly scheduler wiring, containerd 1.6/2.x and uninstall instructions.
-    - Add `ci/default-values.yaml` for chart-testing and exclude `README.md.gotmpl` and `ci/` from chart packages.
+    - Bump the `dragonfly` dependency to `1.11.3` (Dragonfly `v2.5.5` and Dragonfly Client `v1.5.16`).
+    - Bump the `nydus-snapshotter` dependency to `2.0.1` (Nydus `v3.0.0-rc.4`).
   artifacthub.io/links: |
     - name: Chart Source
       url: https://github.com/dragonflyoss/helm-charts
@@ -49,26 +46,26 @@ annotations:
       url: https://github.com/dragonflyoss/nydus
   artifacthub.io/images: |
     - name: manager
-      image: dragonflyoss/manager:v2.5.5-rc.0
+      image: dragonflyoss/manager:v2.5.5
     - name: scheduler
-      image: dragonflyoss/scheduler:v2.5.5-rc.0
+      image: dragonflyoss/scheduler:v2.5.5
     - name: client
-      image: dragonflyoss/client:v1.5.15
+      image: dragonflyoss/client:v1.5.16
     - name: seed-client
-      image: dragonflyoss/client:v1.5.15
+      image: dragonflyoss/client:v1.5.16
     - name: dfinit
-      image: dragonflyoss/dfinit:v1.5.15
+      image: dragonflyoss/dfinit:v1.5.16
     - name: injector
       image: dragonflyoss/injector:v0.1.0
     - name: nydus-snapshotter
-      image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.3
+      image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.4
 
 dependencies:
   - name: dragonfly
-    version: 1.11.1
+    version: 1.11.3
     repository: https://dragonflyoss.github.io/helm-charts/
     condition: dragonfly.enable
   - name: nydus-snapshotter
-    version: 1.0.0
+    version: 2.0.1
     repository: https://dragonflyoss.github.io/helm-charts/
     condition: nydus-snapshotter.enable
