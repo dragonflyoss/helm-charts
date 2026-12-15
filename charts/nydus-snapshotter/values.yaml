@@ -62,10 +62,31 @@ updateStrategy:
   type: RollingUpdate
   rollingUpdate:
     maxUnavailable: 10%
-# -- Seconds a new Pod has to stay ready before the rollout counts it as available. The installer has no
-# readiness probe and one that fails exits within seconds, so with this a rollout stops at
-# updateStrategy.rollingUpdate.maxUnavailable instead of replacing the installer on every node.
+# -- Seconds a new Pod has to stay ready before the rollout counts it as available.
 minReadySeconds: 30
+# The probes run grpc_health_probe against the gRPC health of the snapshotter on the host.
+livenessProbe:
+  # -- Initial delay before the first probe.
+  initialDelaySeconds: 15
+  # -- Period (in seconds) between probe attempts.
+  periodSeconds: 10
+  # -- Probe timeout (in seconds).
+  timeoutSeconds: 3
+  # -- Success threshold for liveness probe. Must be 1 for liveness probes.
+  successThreshold: 1
+  # -- Failure threshold before the container is restarted.
+  failureThreshold: 2
+readinessProbe:
+  # -- Initial delay before the first probe.
+  initialDelaySeconds: 10
+  # -- Period (in seconds) between probe attempts.
+  periodSeconds: 10
+  # -- Probe timeout (in seconds).
+  timeoutSeconds: 3
+  # -- Success threshold for readiness probe.
+  successThreshold: 1
+  # -- Failure threshold before the container is marked as not ready.
+  failureThreshold: 2
 # -- DaemonSet annotations.
 daemonsetAnnotations: {}
 

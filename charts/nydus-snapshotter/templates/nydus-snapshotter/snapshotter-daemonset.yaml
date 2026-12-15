@@ -66,6 +66,8 @@ spec:
       - name: installer
         image: {{ template "nydus-snapshotter.image" . }}
         imagePullPolicy: {{ .Values.image.pullPolicy | quote }}
+        args:
+        - install
         env:
         - name: NODE_NAME
           valueFrom:
@@ -73,6 +75,22 @@ spec:
               fieldPath: spec.nodeName
         resources:
           {{- toYaml .Values.resources | nindent 10 }}
+        readinessProbe:
+          exec:
+            command: ["/bin/grpc_health_probe", "-addr=unix:///host/run/nydus-snapshotter/nydus-snapshotter.sock", "-connect-timeout={{ .Values.readinessProbe.timeoutSeconds }}s", "-rpc-timeout={{ .Values.readinessProbe.timeoutSeconds }}s"]
+          initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+          successThreshold: {{ .Values.readinessProbe.successThreshold }}
+          failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+        livenessProbe:
+          exec:
+            command: ["/bin/grpc_health_probe", "-addr=unix:///host/run/nydus-snapshotter/nydus-snapshotter.sock", "-connect-timeout={{ .Values.livenessProbe.timeoutSeconds }}s", "-rpc-timeout={{ .Values.livenessProbe.timeoutSeconds }}s"]
+          initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+          timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+          successThreshold: {{ .Values.livenessProbe.successThreshold }}
+          failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
         securityContext:
           privileged: true
         volumeMounts:
