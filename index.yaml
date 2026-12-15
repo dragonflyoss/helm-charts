@@ -20904,6 +20904,57 @@ entries:
   nydus-snapshotter:
   - annotations:
       artifacthub.io/changes: |
+        - Rewrite the chart for the Nydus v3 snapshotter of https://github.com/dragonflyoss/nydus. Values are incompatible with 0.x, so a 0.x release is uninstalled and its nodes drained or reimaged instead of upgraded.
+        - Run the DaemonSet as an installer only, it copies nydus-snapshotter, nydus and the systemd unit to the host and, with config.keychain.kube_secret.enable, keeps its service account token in sync. The snapshotter runs as a host systemd unit, never in the Pod.
+        - Never edit containerd's config or restart containerd, NOTES.txt and README.md carry the containerd 1.6 and 2.x snippets to apply.
+        - Render config.yaml from config, written as the snapshotter reads it, and certs.d hosts.toml from certs.
+        - Grant list and watch on secrets, without get, only when config.keychain.kube_secret.enable is true.
+        - Label a node d7y.io/nydus-snapshotter=true while its snapshotter serves and its containerd has loaded it, with config.installer.node_label.enable, which grants get and patch on nodes. A post-delete hook Job removes the label on helm uninstall.
+        - Default image.tag to appVersion, the nydus release tag.
+        - Replace the Dragonfly mirror config with config.nydusd.config.backend.config.dragonfly.scheduler_endpoint.
+      artifacthub.io/images: |
+        - name: nydus-snapshotter
+          image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.3
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/nydus
+    apiVersion: v2
+    appVersion: v3.0.0-rc.3
+    created: "2026-12-15T03:31:26.677273537Z"
+    description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3
+      images, installed on every node as a host systemd unit by a DaemonSet.
+    digest: c472886aa47eb071add5a2e7a73ba3d6383bd94de155e47a27c147723a7941e8
+    home: https://github.com/dragonflyoss/nydus
+    icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
+    keywords:
+    - nydus
+    - nydus-snapshotter
+    - containerd
+    - snapshotter
+    - dragonfly
+    - d7y
+    - image
+    kubeVersion: '>=1.20.0-0'
+    maintainers:
+    - email: adamqqq@163.com
+      name: adam3q
+    - email: imeoer@gmail.com
+      name: imeoer
+    - email: lb203159@antgroup.com
+      name: liubin
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    name: nydus-snapshotter
+    sources:
+    - https://github.com/dragonflyoss/nydus
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-1.0.0/nydus-snapshotter-1.0.0.tgz
+    version: 1.0.0
+  - annotations:
+      artifacthub.io/changes: |
         -  Change default port of the Dragonfly.
       artifacthub.io/images: |
         - name: nydus-snapshotter
@@ -21332,4 +21383,4 @@ entries:
     urls:
     - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-0.0.1/nydus-snapshotter-0.0.1.tgz
     version: 0.0.1
-generated: "2026-12-02T06:04:13.93246405Z"
+generated: "2026-12-15T03:31:26.677590627Z"
