@@ -212,5 +212,5 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 
 | Repository | Name | Version |
 |------------|------|---------|
-| https://dragonflyoss.github.io/helm-charts/ | dragonfly | 1.11.1 |
-| https://dragonflyoss.github.io/helm-charts/ | nydus-snapshotter | 1.0.0 |
+| https://dragonflyoss.github.io/helm-charts/ | dragonfly | 1.11.3 |
+| https://dragonflyoss.github.io/helm-charts/ | nydus-snapshotter | 2.0.1 |
