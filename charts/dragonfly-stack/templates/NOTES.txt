@@ -1,0 +1,179 @@
+{{- $dragonfly := .Values.dragonfly | default dict }}
+{{- $dragonflyEnabled := true }}
+{{- if hasKey $dragonfly "enable" }}
+{{- $dragonflyEnabled = $dragonfly.enable }}
+{{- end }}
+{{- $nydus := index .Values "nydus-snapshotter" | default dict }}
+{{- $nydusEnabled := true }}
+{{- if hasKey $nydus "enable" }}
+{{- $nydusEnabled = $nydus.enable }}
+{{- end }}
+{{- if $dragonflyEnabled }}
+{{- $dfFullname := dig "fullnameOverride" "" $dragonfly }}
+{{- if $dfFullname }}
+{{- $dfFullname = $dfFullname | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $dfName := dig "nameOverride" "" $dragonfly | default "dragonfly" }}
+{{- if contains $dfName .Release.Name }}
+{{- $dfFullname = .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $dfFullname = printf "%s-%s" .Release.Name $dfName | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+{{- $clusterDomain := dig "clusterDomain" "" $dragonfly | default "cluster.local" }}
+{{- $schedName := dig "scheduler" "name" "" $dragonfly | default "scheduler" }}
+{{- $schedPort := dig "scheduler" "config" "server" "port" 8002 $dragonfly }}
+Dragonfly
+---------
+{{- if dig "manager" "enable" false $dragonfly }}
+1. Get the manager address by running these commands:
+  export MANAGER_POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app={{ $dfFullname }},release={{ .Release.Name }},component=manager" -o jsonpath={.items[0].metadata.name})
+  export MANAGER_CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $MANAGER_POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  kubectl --namespace {{ .Release.Namespace }} port-forward $MANAGER_POD_NAME 8080:$MANAGER_CONTAINER_PORT
+  echo "Visit http://127.0.0.1:8080 to use your manager"
+
+2. Get the scheduler address by running these commands:
+  export SCHEDULER_POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app={{ $dfFullname }},release={{ .Release.Name }},component={{ $schedName }}" -o jsonpath={.items[0].metadata.name})
+  export SCHEDULER_CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $SCHEDULER_POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  kubectl --namespace {{ .Release.Namespace }} port-forward $SCHEDULER_POD_NAME 8002:$SCHEDULER_CONTAINER_PORT
+  echo "Visit http://127.0.0.1:8002 to use your scheduler"
+
+3. Configure runtime to use dragonfly:
+  https://d7y.io/docs/getting-started/quick-start/kubernetes/
+{{- else if dig "externalManager" "host" "" $dragonfly }}
+1. Get the scheduler address by running these commands:
+  export SCHEDULER_POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app={{ $dfFullname }},release={{ .Release.Name }},component={{ $schedName }}" -o jsonpath={.items[0].metadata.name})
+  export SCHEDULER_CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $SCHEDULER_POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  kubectl --namespace {{ .Release.Namespace }} port-forward $SCHEDULER_POD_NAME 8002:$SCHEDULER_CONTAINER_PORT
+  echo "Visit http://127.0.0.1:8002 to use your scheduler"
+
+2. Configure runtime to use dragonfly:
+  https://d7y.io/docs/getting-started/quick-start/kubernetes/
+{{- else }}
+1. Dragonfly is running without the manager. The scheduler and client load the dynamic
+   configuration from the local dynconfig.yaml file mounted as a ConfigMap, and clients
+   discover schedulers via the scheduler headless service:
+  {{ $dfFullname }}-{{ $schedName }}.{{ .Release.Namespace }}.svc.{{ $clusterDomain }}:{{ $schedPort }}
+
+2. Get the scheduler address by running these commands:
+  export SCHEDULER_POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app={{ $dfFullname }},release={{ .Release.Name }},component={{ $schedName }}" -o jsonpath={.items[0].metadata.name})
+  export SCHEDULER_CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $SCHEDULER_POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  kubectl --namespace {{ .Release.Namespace }} port-forward $SCHEDULER_POD_NAME 8002:$SCHEDULER_CONTAINER_PORT
+  echo "Visit http://127.0.0.1:8002 to use your scheduler"
+
+3. Configure runtime to use dragonfly:
+  https://d7y.io/docs/getting-started/quick-start/kubernetes/
+{{- end }}
+{{- end }}
+{{- if $nydusEnabled }}
+{{- $nydusNs := dig "namespaceOverride" "" $nydus | default .Release.Namespace | trunc 63 | trimSuffix "-" }}
+{{- $nydusFullname := dig "fullnameOverride" "" $nydus }}
+{{- if $nydusFullname }}
+{{- $nydusFullname = $nydusFullname | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $nydusName := dig "nameOverride" "" $nydus | default "nydus-snapshotter" }}
+{{- if contains $nydusName .Release.Name }}
+{{- $nydusFullname = .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- $nydusFullname = printf "%s-%s" .Release.Name $nydusName | trunc 63 | trimSuffix "-" }}
+{{- end }}
+{{- end }}
+{{- $nydusConfig := dig "config" dict $nydus }}
+{{- $schedulerEndpoint := dig "nydusd" "config" "backend" "config" "dragonfly" "scheduler_endpoint" "" $nydusConfig }}
+{{- if $dragonflyEnabled }}
+
+{{ end -}}
+Nydus Snapshotter
+-----------------
+nydus-snapshotter is being installed on every node by the DaemonSet
+{{ $nydusNs }}/{{ $nydusFullname }}.
+
+The snapshotter runs as the host systemd unit nydus-snapshotter-v3.service, never in a Pod.
+Check a node with:
+
+  systemctl status nydus-snapshotter-v3.service
+{{- $step := 0 }}
+{{- if and $dragonflyEnabled (not $schedulerEndpoint) }}
+{{- $step = add1 $step }}
+
+{{ $step }}. Connect Nydus daemons to Dragonfly by setting
+   nydus-snapshotter.config.nydusd.config.backend.config.dragonfly.scheduler_endpoint to a
+   scheduler address reachable from the node (e.g. http://<dragonfly-scheduler-host>:8002).
+   Daemons run on the host, outside the cluster DNS; when empty, blobs are read directly from
+   the registry.
+{{- end }}
+{{- $step = add1 $step }}
+
+{{ $step }}. Configure containerd on every node. This chart never edits containerd's config or restarts
+   containerd. Once the snapshotter is active on a node, drain it, merge the snippet for its
+   containerd version into /etc/containerd/config.toml and restart containerd.
+
+   containerd 1.6, config version 2:
+
+     [proxy_plugins.nydus]
+       type = "snapshot"
+       address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+       [proxy_plugins.nydus.exports]
+         root = "/var/lib/nydus-snapshotter"
+
+     [plugins."io.containerd.grpc.v1.cri".containerd]
+       snapshotter = "nydus"
+       disable_snapshot_annotations = false
+
+   containerd 2.x, config version 3:
+
+     [proxy_plugins.nydus]
+       type = "snapshot"
+       address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+       [proxy_plugins.nydus.exports]
+         root = "/var/lib/nydus-snapshotter"
+         enable_remote_snapshot_annotations = "true"
+
+     [plugins."io.containerd.cri.v1.images"]
+       snapshotter = "nydus"
+       disable_snapshot_annotations = false
+{{- $memoryMax := toString (dig "cgroup" "memory_max" "8GiB" $nydusConfig) }}
+{{- if and $memoryMax (ne $memoryMax "0") }}
+{{- $step = add1 $step }}
+
+{{ $step }}. Add nydus-snapshotter.config.cgroup.memory_max ({{ $memoryMax }}), the memory of every
+   nydus daemon, to kubelet's systemReserved. The daemons run outside kubepods.slice, so without
+   it kubelet evicts Pods for memory they do not use.
+{{- end }}
+{{- if dig "installer" "node_label" "enable" false $nydusConfig }}
+{{- $step = add1 $step }}
+
+{{ $step }}. Select the nodes whose containerd has loaded the snapshotter with the label the installer
+   keeps on them, in a Pod or a RuntimeClass:
+
+     nodeSelector:
+       d7y.io/nydus-snapshotter: "true"
+
+   nydus-snapshotter.config.installer.node_label.enable grants the ServiceAccount
+   {{ $nydusNs }}/{{ $nydusFullname }} get and patch on every node.
+{{- end }}
+{{- if dig "keychain" "kube_secret" "enable" false $nydusConfig }}
+{{- $step = add1 $step }}
+
+{{ $step }}. nydus-snapshotter.config.keychain.kube_secret.enable grants the ServiceAccount
+   {{ $nydusNs }}/{{ $nydusFullname }} list and watch on every secret in the cluster, and every
+   node holds its token. Audit it.
+{{- end }}
+
+To uninstall, helm uninstall leaves nydus-snapshotter-v3.service running on every node by design
+{{- if dig "installer" "node_label" "enable" false $nydusConfig }} and removes the node label{{ end }}.
+On each node drain it, revert containerd's config, restart containerd and run:
+
+  systemctl disable --now nydus-snapshotter-v3.service
+{{- $manager := dig "cgroup" "manager" "systemd" $nydusConfig }}
+{{- if eq $manager "cgroupfs" }}
+{{- $parent := dig "cgroup" "parent" "" $nydusConfig | default "/nydusd" }}
+  cat /sys/fs/cgroup{{ $parent }}/*/cgroup.procs 2>/dev/null | xargs -r kill
+{{- else }}
+{{- $parent := dig "cgroup" "parent" "" $nydusConfig | default "system-nydusd.slice" }}
+  systemctl stop {{ $parent }}
+{{- end }}
+
+and remove the paths listed in
+https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#paths.
+{{- end }}

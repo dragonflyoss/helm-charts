@@ -1,52 +1,95 @@
 # Dragonfly Stack Helm Chart
 
-[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/dragonfly)](https://artifacthub.io/packages/search?repo=dragonfly-stack)
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/dragonfly)](https://artifacthub.io/packages/search?repo=dragonfly)
 
-Collects Dragonfly component and Nydus component into a single chart to provide a complete solution for the Dragonfly stack.
+Umbrella chart that installs [Dragonfly](https://github.com/dragonflyoss/dragonfly) and the [Nydus](https://github.com/dragonflyoss/nydus) v3 snapshotter as a single release.
 
 ## TL;DR
 
 ```shell
-helm repo add dragonfly-stack https://dragonflyoss.github.io/helm-charts/
-helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stask
+helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
+helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack
 ```
+
+Then connect Nydus to the Dragonfly scheduler and point containerd at the snapshotter on every node, see [Installation Guide](#installation-guide).
 
 ## Introduction
 
-Dragonfly is an open source intelligent P2P based image and file distribution system. Its goal is to tackle all distribution problems in cloud native scenarios. Currently Dragonfly focuses on being:
+`dragonfly-stack` bundles two subcharts into one Helm release and shares `global` image, node selector and storage settings across them:
 
-- Simple: well-defined user-facing API (HTTP), non-invasive to all container engines;
-- Efficient: Seed peer support, P2P based file distribution to save enterprise bandwidth;
-- Intelligent: host level speed limit, intelligent flow control due to host detection;
-- Secure: block transmission encryption, HTTPS connection support.
+- **[dragonfly](../dragonfly/README.md)**: deploys Dragonfly scheduler, seed client and client (with optional manager, Valkey, MySQL/PostgreSQL and injector) for P2P image and file distribution. By default, Dragonfly runs without the manager and discovers schedulers through the scheduler headless Service.
+- **[nydus-snapshotter](../nydus-snapshotter/README.md)**: deploys an installer DaemonSet that installs `nydus-snapshotter` and `nydus` on every node as the host systemd unit `nydus-snapshotter-v3.service` and keeps `/etc/nydus-snapshotter/` in sync with its ConfigMap. The snapshotter never runs in a Pod and the chart never edits containerd's config or restarts containerd.
 
-Dragonfly is now hosted by the Cloud Native Computing Foundation (CNCF) as an Incubating Level Project. Originally it was born to solve all kinds of distribution at very large scales, such as application distribution, cache distribution, log distribution, image distribution, and so on.
+Subchart values not overridden in this chart's `values.yaml` inherit the defaults of the pinned subchart versions. Pass any subchart option under `dragonfly.*` or `nydus-snapshotter.*`, and toggle either subchart with `dragonfly.enable` or `nydus-snapshotter.enable`.
 
 ## Prerequisites
 
 - Kubernetes cluster 1.20+
 - Helm v3.8.0+
+- When `nydus-snapshotter.enable` is `true`: nodes running systemd 240 or newer on unified cgroup v2 (and Linux 5.7+ when `nydus-snapshotter.config.cgroup.manager` is `cgroupfs`) and containerd 1.6 or 2.x, with `/dev/fuse`
 
 ## Installation Guide
 
-When use Dragonfly in Kubernetes, a container runtime must be configured. These work can be done by init script in this charts.
+### Install the chart
 
-For more detail about installation is available in [Kubernetes with Dragonfly](https://d7y.io/docs/getting-started/quick-start/kubernetes/)
+```shell
+helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
+helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack
+```
 
-We recommend read the details about [Kubernetes with Dragonfly](https://d7y.io/docs/getting-started/quick-start/kubernetes/) before install.
+Check the Dragonfly Pods with `kubectl -n dragonfly-system get pods` and the snapshotter on a node with `systemctl status nydus-snapshotter-v3.service`.
 
-> **We did not recommend to using dragonfly with docker in Kubernetes** due to many reasons: 1. no fallback image pulling policy. 2. deprecated in Kubernetes.
+### Connect Nydus to Dragonfly
+
+Nydus daemons run on the host outside the cluster DNS, so the node must be able to resolve and reach the scheduler address configured in `nydus-snapshotter.config.nydusd.config.backend.config.dragonfly.scheduler_endpoint` (for example an internal load balancer or node-reachable address `http://<dragonfly-scheduler-host>:8002`). When left empty, Nydus reads blobs directly from the registry.
+
+For a quick test cluster where scheduler Pod IPs are reachable from the node, see [INSTALL.md](../../INSTALL.md).
+
+### Configure containerd
+
+Once `nydus-snapshotter-v3.service` is active on a node, drain the node, merge the snippet for its containerd version into `/etc/containerd/config.toml` and restart containerd.
+
+containerd 1.6, config version 2:
+
+```toml
+[proxy_plugins.nydus]
+  type = "snapshot"
+  address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+  [proxy_plugins.nydus.exports]
+    root = "/var/lib/nydus-snapshotter"
+
+[plugins."io.containerd.grpc.v1.cri".containerd]
+  snapshotter = "nydus"
+  disable_snapshot_annotations = false
+```
+
+containerd 2.x, config version 3:
+
+```toml
+[proxy_plugins.nydus]
+  type = "snapshot"
+  address = "/run/nydus-snapshotter/nydus-snapshotter.sock"
+  [proxy_plugins.nydus.exports]
+    root = "/var/lib/nydus-snapshotter"
+    enable_remote_snapshot_annotations = "true"
+
+[plugins."io.containerd.cri.v1.images"]
+  snapshotter = "nydus"
+  disable_snapshot_annotations = false
+```
+
+Add `nydus-snapshotter.config.cgroup.memory_max` (`8GiB` by default) to kubelet's `systemReserved`. For containerd caveats, node labeling (`nydus-snapshotter.config.installer.node_label.enable`) and Pod scheduling, see the [nydus-snapshotter chart README](../nydus-snapshotter/README.md).
 
 ## Installation
 
 ### Install with custom configuration
 
-Create the `values.yaml` configuration file. It is recommended to use external redis and mysql instead of containers. This example uses external mysql and redis.
+Create a `values.yaml` file. This example enables the Dragonfly manager backed by external MySQL and Redis, points Nydus daemons at the Dragonfly scheduler, reads registry credentials from labelled secrets and labels ready nodes:
 
 ```yaml
 dragonfly:
-  mysql:
-    enable: false
+  manager:
+    enable: true
 
   externalMysql:
     migrate: true
@@ -56,25 +99,38 @@ dragonfly:
     database: manager
     port: 3306
 
-  redis:
-    enable: false
-
   externalRedis:
     addrs:
       - redis.example.com:6379
     password: dragonfly
+
+nydus-snapshotter:
+  config:
+    keychain:
+      kube_secret:
+        enable: true
+        label_selector: app=registry-credential
+    nydusd:
+      config:
+        backend:
+          config:
+            dragonfly:
+              scheduler_endpoint: http://<dragonfly-scheduler-host>:8002
+    installer:
+      node_label:
+        enable: true
 ```
 
-Install dragonfly-stack chart with release name `dragonfly`:
+Install `dragonfly-stack` with release name `dragonfly`:
 
 ```shell
-helm repo add dragonfly-stack https://dragonflyoss.github.io/helm-charts/
+helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack -f values.yaml
 ```
 
 ### Install with an existing manager
 
-Create the `values.yaml` configuration file. Need to configure the cluster id associated with scheduler and seed peer. This example is to deploy a cluster using the existing manager and redis.
+Create a `values.yaml` file that points the scheduler and seed client at an existing manager and external Redis:
 
 ```yaml
 dragonfly:
@@ -85,46 +141,60 @@ dragonfly:
 
   seedClient:
     config:
+      host:
+        schedulerClusterID: 1
       seedPeer:
         enable: true
         type: super
-        clusterID: 1
-
-  manager:
-    enable: false
 
   externalManager:
-    enable: true
-    host: "dragonfly-manager.dragonfly-system.svc.cluster.local"
+    host: dragonfly-manager.dragonfly-system.svc.cluster.local
     restPort: 8080
     grpcPort: 65003
-
-  redis:
-    enable: false
 
   externalRedis:
     addrs:
       - redis.example.com:6379
     password: dragonfly
 
-  mysql:
-    enable: false
+nydus-snapshotter:
+  config:
+    nydusd:
+      config:
+        backend:
+          config:
+            dragonfly:
+              scheduler_endpoint: http://<dragonfly-scheduler-host>:8002
 ```
 
-Install dragonfly-stack chart with release name `dragonfly`:
+Install `dragonfly-stack` with release name `dragonfly`:
 
 ```shell
-helm repo add dragonfly-stack https://dragonflyoss.github.io/helm-charts/
+helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly-stack -f values.yaml
 ```
 
+### Upgrade from 0.x
+
+Chart 1.0.0 updates `dragonfly` from 1.1.x to 1.11.x and replaces the v2 `nydus-snapshotter` subchart (0.x) with the v3 host installer (1.0.0). Never `helm upgrade` a 0.x release: the values are incompatible, and the `nydus-snapshotter` upgrade fails on the immutable DaemonSet selector. Uninstall the 0.x release, drain or reimage nodes that ran the v2 snapshotter, then install 1.0.0.
+
 ## Uninstall
 
-Uninstall the `dragonfly` deployment:
+Uninstall the `dragonfly` release:
 
 ```shell
 helm delete dragonfly --namespace dragonfly-system
 ```
+
+Uninstalling leaves `nydus-snapshotter-v3.service` running on every node by design (with `nydus-snapshotter.config.installer.node_label.enable`, its post-delete hook removes the node label). On each node, drain it, revert containerd's config, restart containerd, and stop the snapshotter and its daemons:
+
+```shell
+systemctl disable --now nydus-snapshotter-v3.service
+systemctl stop system-nydusd.slice                                     # when config.cgroup.manager is systemd
+# cat /sys/fs/cgroup/nydusd/*/cgroup.procs 2>/dev/null | xargs -r kill # when config.cgroup.manager is cgroupfs
+```
+
+and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonflyoss/nydus/blob/main/docs/snapshotter.md#paths).
 
 {{ template "chart.valuesSection" . }}
 
