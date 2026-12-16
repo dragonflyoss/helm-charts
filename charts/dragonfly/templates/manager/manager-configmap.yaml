@@ -35,6 +35,7 @@ data:
       {{- end }}
       workHome: {{ .Values.manager.config.server.workHome }}
       logLevel: {{ .Values.manager.config.server.logLevel }}
+      logFormat: {{ .Values.manager.config.server.logFormat }}
       logDir: {{ .Values.manager.config.server.logDir }}
       cacheDir: {{ .Values.manager.config.server.cacheDir }}
       pluginDir: {{ .Values.manager.config.server.pluginDir }}

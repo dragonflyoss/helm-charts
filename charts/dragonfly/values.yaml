@@ -203,6 +203,9 @@ manager:
       workHome: ''
       # -- Log level, one of debug, info, warn, error, panic or fatal.
       logLevel: 'info'
+      # -- Format of the console logs, console for text or json for one JSON object per line. Log
+      # files are always JSON.
+      logFormat: 'console'
       # -- Log directory.
       logDir: ''
       # -- Directory for the dynamic configuration cache.
@@ -465,6 +468,9 @@ scheduler:
       workHome: ''
       # -- Log level, one of debug, info, warn, error, panic or fatal.
       logLevel: 'info'
+      # -- Format of the console logs, console for text or json for one JSON object per line. Log
+      # files are always JSON.
+      logFormat: 'console'
       # -- Log directory.
       logDir: ''
       # -- Directory for the dynamic configuration cache.

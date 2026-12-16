@@ -396,6 +396,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.config.server.grpc.requestRateLimit | int | `4000` | Maximum number of requests per second accepted by the gRPC server, counting both unary requests and new stream connections. |
 | manager.config.server.grpc.tls | object | `nil` | mTLS configuration of the gRPC server with the caCert, cert and key file paths. Empty serves plaintext. |
 | manager.config.server.logDir | string | `""` | Log directory. |
+| manager.config.server.logFormat | string | `"console"` | Format of the console logs, console for text or json for one JSON object per line. Log files are always JSON. |
 | manager.config.server.logLevel | string | `"info"` | Log level, one of debug, info, warn, error, panic or fatal. |
 | manager.config.server.pluginDir | string | `""` | Plugin directory. |
 | manager.config.server.rest.tls.cert | string | `""` | TLS certificate file path of the REST server. |
@@ -530,6 +531,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.config.server.dataDir | string | `""` | Directory for scheduler data. |
 | scheduler.config.server.listenIP | string | `""` | IP address the gRPC server listens on. Empty listens on 0.0.0.0, or :: when scheduler.config.network.enableIPv6 is true. |
 | scheduler.config.server.logDir | string | `""` | Log directory. |
+| scheduler.config.server.logFormat | string | `"console"` | Format of the console logs, console for text or json for one JSON object per line. Log files are always JSON. |
 | scheduler.config.server.logLevel | string | `"info"` | Log level, one of debug, info, warn, error, panic or fatal. |
 | scheduler.config.server.pluginDir | string | `""` | Plugin directory. |
 | scheduler.config.server.port | int | `8002` | Port the gRPC server listens on. |
