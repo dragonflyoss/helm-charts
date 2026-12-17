@@ -405,6 +405,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.config.tracing.headers | object | `{}` | Headers sent with every exported trace. |
 | manager.config.tracing.path | string | `nil` | URL path traces are exported to over http or https, defaults to /v1/traces. |
 | manager.config.tracing.protocol | string | `"grpc"` | Protocol used to export traces, one of http, https or grpc. Empty disables tracing. |
+| manager.containerSecurityContext | object | `{}` | Security context for the manager container, for example `{allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}`. |
 | manager.deploymentAnnotations | object | `{}` | Deployment annotations. |
 | manager.enable | bool | `false` | Deploy the manager, which serves the console and the REST and gRPC APIs and stores the cluster, scheduler, seed peer and job state. |
 | manager.extraEnvVars | list | `[]` | Extra environment variables for the container. |
@@ -434,6 +435,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.initContainer.image.repository | string | `"busybox"` | Image repository. |
 | manager.initContainer.image.tag | string | `"latest"` | Image tag. |
 | manager.initContainer.resources | object | `{"limits":{"cpu":"2","memory":"4Gi"},"requests":{"cpu":"250m","memory":"512Mi"}}` | Container resource requests and limits. |
+| manager.initContainer.securityContext | object | `{}` | Security context for the built-in wait-for-* init containers. |
 | manager.maxProcs | string | `""` | Value of the GOMAXPROCS environment variable, the maximum number of OS threads running Go code at once. Empty keeps the runtime default, refer to https://pkg.go.dev/runtime. |
 | manager.metrics.enable | bool | `true` | Expose Prometheus metrics. |
 | manager.metrics.prometheusRule.additionalLabels | object | `{}` | Additional labels, e.g. to match the Prometheus selector. |
@@ -452,6 +454,7 @@ helm delete dragonfly --namespace dragonfly-system
 | manager.nodeSelector | object | `{}` | Node labels for pod assignment. |
 | manager.podAnnotations | object | `{}` | Pod annotations. |
 | manager.podLabels | object | `{}` | Pod labels. |
+| manager.podSecurityContext | object | `{}` | Pod-level security context, for example `{runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}`. |
 | manager.priorityClassName | string | `""` | Pod priority class name. |
 | manager.replicas | int | `3` | Number of replicas. |
 | manager.resources | object | `{"limits":{"cpu":"8","memory":"16Gi"},"requests":{"cpu":"250m","memory":"512Mi"}}` | Container resource requests and limits. |
@@ -541,6 +544,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.config.tracing.path | string | `nil` | URL path traces are exported to over http or https, defaults to /v1/traces. |
 | scheduler.config.tracing.protocol | string | `""` | Protocol used to export traces, one of http, https or grpc. Empty disables tracing. |
 | scheduler.containerPort | int | `8002` | Container port of the gRPC server. |
+| scheduler.containerSecurityContext | object | `{}` | Security context for the scheduler container, for example `{allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}`. |
 | scheduler.dynconfig | object | `{"applications":[],"schedulerClusterClientConfig":{"loadLimit":200},"schedulerClusterConfig":{"candidateParentLimit":3,"filterParentLimit":15},"seedPeerClusterConfig":{"loadLimit":2000}}` | Local dynamic configuration (dynconfig.yaml), delivered as a ConfigMap next to scheduler.yaml. It is used only without a manager, that is when manager.enable is false and externalManager.host is empty, and refreshed every scheduler.config.dynconfig.refreshInterval. |
 | scheduler.dynconfig.applications | list | `[]` | Applications known to the scheduler and their download priorities. |
 | scheduler.dynconfig.schedulerClusterClientConfig | object | `{"loadLimit":200}` | Client configuration pushed to the peers of this cluster. |
@@ -570,6 +574,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.initContainer.image.repository | string | `"busybox"` | Image repository. |
 | scheduler.initContainer.image.tag | string | `"latest"` | Image tag. |
 | scheduler.initContainer.resources | object | `{"limits":{"cpu":"2","memory":"4Gi"},"requests":{"cpu":"250m","memory":"512Mi"}}` | Container resource requests and limits. |
+| scheduler.initContainer.securityContext | object | `{}` | Security context for the built-in wait-for-manager init container. |
 | scheduler.maxProcs | string | `""` | Value of the GOMAXPROCS environment variable, the maximum number of OS threads running Go code at once. Empty keeps the runtime default, refer to https://pkg.go.dev/runtime. |
 | scheduler.metrics.enable | bool | `true` | Expose Prometheus metrics. |
 | scheduler.metrics.enableHost | bool | `false` | Expose per-host metrics. |
@@ -589,6 +594,7 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.nodeSelector | object | `{}` | Node labels for pod assignment. |
 | scheduler.podAnnotations | object | `{}` | Pod annotations. |
 | scheduler.podLabels | object | `{}` | Pod labels. |
+| scheduler.podSecurityContext | object | `{}` | Pod-level security context, for example `{runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}`. |
 | scheduler.priorityClassName | string | `""` | Pod priority class name. |
 | scheduler.replicas | int | `3` | Number of replicas. |
 | scheduler.resources | object | `{"limits":{"cpu":"8","memory":"16Gi"},"requests":{"cpu":"250m","memory":"512Mi"}}` | Container resource requests and limits. |
