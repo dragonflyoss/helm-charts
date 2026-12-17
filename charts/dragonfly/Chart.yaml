@@ -3,7 +3,7 @@ name: dragonfly
 description: Dragonfly is an intelligent P2P based image and file distribution system
 icon: https://raw.githubusercontent.com/dragonflyoss/dragonfly/main/docs/images/logo/dragonfly.svg
 type: application
-version: 1.11.4
+version: 1.11.5
 appVersion: 2.5.5
 keywords:
   - dragonfly
@@ -27,7 +27,7 @@ sources:
 
 annotations:
   artifacthub.io/changes: |
-    - Add `insecureSkipVerify` and `caCert` under `client.config.backend` and `seedClient.config.backend` for backend TLS verification.
+    - Add optional podSecurityContext, containerSecurityContext and initContainer.securityContext values for the manager and scheduler.
   artifacthub.io/links: |
     - name: Chart Source
       url: https://github.com/dragonflyoss/helm-charts
