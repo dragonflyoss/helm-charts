@@ -60,6 +60,10 @@ spec:
       {{- if .Values.scheduler.priorityClassName }}
       priorityClassName: {{ .Values.scheduler.priorityClassName }}
       {{- end }}
+      {{- with .Values.scheduler.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.scheduler.image.pullSecrets | default .Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
@@ -74,6 +78,10 @@ spec:
       - name: wait-for-manager
         image: {{ template "scheduler.initContainer.image" . }}
         imagePullPolicy: {{ .Values.scheduler.initContainer.image.pullPolicy }}
+        {{- with .Values.scheduler.initContainer.securityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         {{- if .Values.manager.enable }}
         command: ['sh', '-c', 'until nslookup {{ template "dragonfly.manager.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }} && nc -vz {{ template "dragonfly.manager.fullname" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }} {{ .Values.manager.grpcPort }}; do echo waiting for manager; sleep 2; done;']
         {{- else }}
@@ -90,6 +98,10 @@ spec:
       - name: scheduler
         image: {{ template "scheduler.image" . }}
         imagePullPolicy: {{ .Values.scheduler.image.pullPolicy | quote }}
+        {{- with .Values.scheduler.containerSecurityContext }}
+        securityContext:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         resources:
 {{ toYaml .Values.scheduler.resources | indent 10 }}
         env:
