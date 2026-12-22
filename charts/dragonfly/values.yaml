@@ -1135,6 +1135,12 @@ seedClient:
       putChunkSize: 8MiB
       # -- Timeout for uploading a single object, including all of its chunks, to the backend.
       putTimeout: 900s
+      # -- Skip verifying the server certificate of the backend. When false, the server certificate
+      # is verified against the system trust store and optional caCert.
+      insecureSkipVerify: false
+      # -- (string) Root CA certificate file path in PEM format trusted in addition to the system
+      # trust store. Only used when insecureSkipVerify is false.
+      caCert: null
     network:
       # -- Enable IPv6 networking.
       enableIPv6: false
@@ -1682,6 +1688,12 @@ client:
       putChunkSize: 8MiB
       # -- Timeout for uploading a single object, including all of its chunks, to the backend.
       putTimeout: 900s
+      # -- Skip verifying the server certificate of the backend. When false, the server certificate
+      # is verified against the system trust store and optional caCert.
+      insecureSkipVerify: false
+      # -- (string) Root CA certificate file path in PEM format trusted in addition to the system
+      # trust store. Only used when insecureSkipVerify is false.
+      caCert: null
     network:
       # -- Enable IPv6 networking.
       enableIPv6: false

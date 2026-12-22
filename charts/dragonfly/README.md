@@ -127,8 +127,10 @@ helm delete dragonfly --namespace dragonfly-system
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | client.affinity | object | `{}` | Pod affinity. |
+| client.config.backend.caCert | string | `nil` | Root CA certificate file path in PEM format trusted in addition to the system trust store. Only used when insecureSkipVerify is false. |
 | client.config.backend.cacheTemporaryRedirectTTL | string | `"600s"` | TTL of cached 307 redirect targets. |
 | client.config.backend.enableCacheTemporaryRedirect | bool | `true` | Cache the target of HTTP 307 redirects, so that the piece requests of one URL do not each resolve the same redirect again. |
+| client.config.backend.insecureSkipVerify | bool | `false` | Skip verifying the server certificate of the backend. When false, the server certificate is verified against the system trust store and optional caCert. |
 | client.config.backend.maxRetries | int | `1` | Maximum retries of a failed chunk request to the backend before the request fails. |
 | client.config.backend.putChunkSize | string | `"8MiB"` | Chunk size for uploads to the backend. Larger chunks mean fewer requests and more buffering memory. |
 | client.config.backend.putConcurrentChunkCount | int | `16` | Number of chunks uploaded in parallel to the backend. Higher values raise throughput, memory use and backend load. |
@@ -600,8 +602,10 @@ helm delete dragonfly --namespace dragonfly-system
 | scheduler.tolerations | list | `[]` | List of node taints to tolerate. |
 | scheduler.updateStrategy | object | `{}` | StatefulSet update strategy. |
 | seedClient.affinity | object | `{}` | Pod affinity. |
+| seedClient.config.backend.caCert | string | `nil` | Root CA certificate file path in PEM format trusted in addition to the system trust store. Only used when insecureSkipVerify is false. |
 | seedClient.config.backend.cacheTemporaryRedirectTTL | string | `"600s"` | TTL of cached 307 redirect targets. |
 | seedClient.config.backend.enableCacheTemporaryRedirect | bool | `true` | Cache the target of HTTP 307 redirects, so that the piece requests of one URL do not each resolve the same redirect again. |
+| seedClient.config.backend.insecureSkipVerify | bool | `false` | Skip verifying the server certificate of the backend. When false, the server certificate is verified against the system trust store and optional caCert. |
 | seedClient.config.backend.maxRetries | int | `1` | Maximum retries of a failed chunk request to the backend before the request fails. |
 | seedClient.config.backend.putChunkSize | string | `"8MiB"` | Chunk size for uploads to the backend. Larger chunks mean fewer requests and more buffering memory. |
 | seedClient.config.backend.putConcurrentChunkCount | int | `16` | Number of chunks uploaded in parallel to the backend. Higher values raise throughput, memory use and backend load. |
