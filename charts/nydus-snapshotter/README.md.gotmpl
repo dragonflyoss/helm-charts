@@ -28,9 +28,9 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 - copies `nydus-snapshotter`, `nydus` and the unit from its image, and `/etc/nydus-snapshotter/` from its ConfigMap,
   to the host, enables the unit and restarts the snapshotter when its binary, unit file or a non-hot-reloaded config
   key changed. Running containers and nydus daemons are unaffected by a restart.
-- keeps `/etc/nydus-snapshotter/` in sync with the ConfigMap every `config.installer.sync_interval`, without a
-  restart, and `/run/nydus-snapshotter/kubernetes/` with its service account token for `config.keychain.kube_secret`.
-  An invalid `config.yaml` is never copied to the host.
+- keeps `/etc/nydus-snapshotter/` in sync with the ConfigMap every `config.watch_interval`, without a
+  restart, and `/run/nydus-snapshotter/kubernetes/` with its service account token for `config.keychain.kube_secret`
+  every `config.installer.sync_interval`. An invalid `config.yaml` is never copied to the host.
 - with `config.installer.node_label.enable`, labels its node `d7y.io/nydus-snapshotter=true` while the snapshotter
   serves and the node's containerd has loaded it, see [Schedule Pods](#schedule-pods).
 - never edits containerd's config, never restarts containerd and has no `preStop` hook, so deleting the Pod

@@ -3,8 +3,8 @@ name: nydus-snapshotter
 description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3 images, installed on every node as a host systemd unit by a DaemonSet.
 icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
 type: application
-version: 2.0.2
-appVersion: v3.0.0-rc.5
+version: 2.0.3
+appVersion: v3.0.1
 keywords:
   - nydus
   - nydus-snapshotter
@@ -31,8 +31,8 @@ sources:
 
 annotations:
   artifacthub.io/changes: |
-    - Bump Nydus Snapshotter to v3.0.0-rc.5.
-    - Add readiness and liveness probes that check the snapshotter gRPC health with `grpc_health_probe`.
+    - Bump Nydus Snapshotter to v3.0.1.
+    - Add `config.watch_interval` for configuring how often the snapshotter and the installer poll the config file for changes.
   artifacthub.io/links: |
     - name: Chart Source
       url: https://github.com/dragonflyoss/helm-charts
@@ -40,4 +40,4 @@ annotations:
       url: https://github.com/dragonflyoss/nydus
   artifacthub.io/images: |
     - name: nydus-snapshotter
-      image: dragonflyoss/nydus-snapshotter:v3.0.0-rc.5
+      image: dragonflyoss/nydus-snapshotter:v3.0.1
