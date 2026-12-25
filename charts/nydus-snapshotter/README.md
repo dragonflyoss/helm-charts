@@ -241,6 +241,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.nydusd.config.backend.config.http.request_timeout | string | `"1m"` | Timeout of a request to the registry, its body included. |
 | config.nydusd.config.prefetch.concurrent_blob_count | int | `4` | Number of blobs prefetched at once. |
 | config.nydusd.config.prefetch.concurrent_request_count | int | `4` | Number of concurrent backend read requests per blob during prefetch. |
+| config.nydusd.config.prefetch.delay | string | `"10s"` | Delay of the prefetch after the mount, so it does not slow down containers starting on the host, 0s for no delay. The ondemand blob and on-demand reads are never delayed. |
 | config.nydusd.config.prefetch.request_timeout | string | `"1h"` | Timeout of prefetching one whole blob. |
 | config.nydusd.config.prefetch.retry_interval | string | `"6h"` | A failed prefetch read is sent once more after this long to twice it. |
 | config.nydusd.config.prefetch.scope | string | `"auto"` | Default prefetch scope, one of none, ondemand, all or auto. The containerd.io/snapshot/nydus-prefetch label of an image overrides it. |

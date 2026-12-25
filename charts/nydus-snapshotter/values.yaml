@@ -243,6 +243,9 @@ config:
         request_timeout: 1h
         # -- A failed prefetch read is sent once more after this long to twice it.
         retry_interval: 6h
+        # -- Delay of the prefetch after the mount, so it does not slow down containers starting on the host,
+        # 0s for no delay. The ondemand blob and on-demand reads are never delayed.
+        delay: 10s
         # -- Default prefetch scope, one of none, ondemand, all or auto. The containerd.io/snapshot/nydus-prefetch
         # label of an image overrides it.
         scope: auto
