@@ -95,6 +95,10 @@ daemonsetAnnotations: {}
 # snapshotter's default. The paths, the gRPC address and the installer directories must keep theirs,
 # because the installer, the systemd unit and this DaemonSet are built for them.
 config:
+  # -- How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and the
+  # snapshotter polls /etc/nydus-snapshotter/config.yaml for hot-reloaded changes. Must be a positive
+  # duration; changing it restarts the snapshotter.
+  watch_interval: 10s
   log:
     # -- Log level of the snapshotter, one of trace, debug, info, warn or error.
     level: info
@@ -158,9 +162,9 @@ config:
     max_concurrent_images: 1
   # installer is read only by the installer, once when the Pod starts.
   installer:
-    # -- How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and, with
-    # config.keychain.kube_secret.enable, its service account token to /run/nydus-snapshotter/kubernetes/, and
-    # checks the node label. It stays well within the hour the token lives.
+    # -- How often the installer copies its service account token to /run/nydus-snapshotter/kubernetes/
+    # with config.keychain.kube_secret.enable and checks the node label. It stays well within the hour
+    # the token lives.
     sync_interval: 1m
     registries:
       # -- Install certs to config.registry.config_path on every node, by default

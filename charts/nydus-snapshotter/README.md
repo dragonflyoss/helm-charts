@@ -28,9 +28,9 @@ Pod would need the snapshotter to start. This chart deploys a DaemonSet whose Po
 - copies `nydus-snapshotter`, `nydus` and the unit from its image, and `/etc/nydus-snapshotter/` from its ConfigMap,
   to the host, enables the unit and restarts the snapshotter when its binary, unit file or a non-hot-reloaded config
   key changed. Running containers and nydus daemons are unaffected by a restart.
-- keeps `/etc/nydus-snapshotter/` in sync with the ConfigMap every `config.installer.sync_interval`, without a
-  restart, and `/run/nydus-snapshotter/kubernetes/` with its service account token for `config.keychain.kube_secret`.
-  An invalid `config.yaml` is never copied to the host.
+- keeps `/etc/nydus-snapshotter/` in sync with the ConfigMap every `config.watch_interval`, without a
+  restart, and `/run/nydus-snapshotter/kubernetes/` with its service account token for `config.keychain.kube_secret`
+  every `config.installer.sync_interval`. An invalid `config.yaml` is never copied to the host.
 - with `config.installer.node_label.enable`, labels its node `d7y.io/nydus-snapshotter=true` while the snapshotter
   serves and the node's containerd has loaded it, see [Schedule Pods](#schedule-pods).
 - never edits containerd's config, never restarts containerd and has no `preStop` hook, so deleting the Pod
@@ -221,7 +221,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.gc.policy.disk_threshold | string | `"0"` | Capacity the disk thresholds apply to, 0 for the whole filesystem of the cache. |
 | config.installer.node_label.enable | bool | `false` | Label a node d7y.io/nydus-snapshotter=true while its snapshotter serves and its containerd has loaded it, for Pods and RuntimeClasses to select, and remove the label on a check that fails. It renders a ClusterRole with get and patch on every node, as RBAC cannot narrow nodes to the Pod's own, and mounts the service account token. A Pod that stops keeps the label, and a post-delete hook Job removes it from every node on helm uninstall. Disabling it again leaves the label, which kubectl label nodes --all d7y.io/nydus-snapshotter- removes. |
 | config.installer.registries.enable | bool | `false` | Install certs to config.registry.config_path on every node, by default /etc/nydus-snapshotter/certs.d. Without it a node keeps the certs.d it has, and certs must be empty. |
-| config.installer.sync_interval | string | `"1m"` | How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and, with config.keychain.kube_secret.enable, its service account token to /run/nydus-snapshotter/kubernetes/, and checks the node label. It stays well within the hour the token lives. |
+| config.installer.sync_interval | string | `"1m"` | How often the installer copies its service account token to /run/nydus-snapshotter/kubernetes/ with config.keychain.kube_secret.enable and checks the node label. It stays well within the hour the token lives. |
 | config.keychain.docker_config.path | string | `""` | Host path of a docker config.json with registry credentials. Empty follows kubelet's search order, /var/lib/kubelet/config.json, /root/.docker/config.json then /.docker/config.json. Only auths is read. |
 | config.keychain.kube_secret.enable | bool | `false` | Read registry credentials from kubernetes.io/dockerconfigjson secrets in all namespaces. It renders a ClusterRole with list and watch on every secret in the cluster, as RBAC cannot narrow secrets by type or label, and mounts the service account token the installer copies to the host. |
 | config.keychain.kube_secret.label_selector | string | `""` | Label selector narrowing the watched secrets, e.g. app=registry-credential. Empty watches every dockerconfigjson secret. |
@@ -251,6 +251,7 @@ and remove the paths listed in [docs/snapshotter.md](https://github.com/dragonfl
 | config.nydusd.mount_timeout | string | `"10s"` | Bound of a daemon start and mount wait. |
 | config.nydusd.watchdog_timeout | string | `"3m"` | How long the snapshotter waits for the WATCHDOG=1 keep-alive of a nydus daemon before it takes the daemon for stuck and stops it, which breaks the containers on its image, 0 to disable (otherwise >= 30s). The keep-alive only proves the process still runs, so a slow registry never trips it. |
 | config.preheat.max_concurrent_images | int | `1` | Maximum images preheated at once; further requests fail with ResourceExhausted. A preheat downloads every blob of an image containerd has pulled, started over the gRPC socket by PreheatImage; each one downloads config.nydusd.config.prefetch.concurrent_blob_count blobs at once. |
+| config.watch_interval | string | `"10s"` | How often the installer copies ConfigMap changes to /etc/nydus-snapshotter/ on the host and the snapshotter polls /etc/nydus-snapshotter/config.yaml for hot-reloaded changes. Must be a positive duration; changing it restarts the snapshotter. |
 | daemonsetAnnotations | object | `{}` | DaemonSet annotations. |
 | fullnameOverride | string | `""` | Override the fully qualified release name used in resource names. |
 | global.imagePullSecrets | list | `[]` | Global image pull secrets, as a list of references by name, e.g. `[{name: regcred}]`. |
