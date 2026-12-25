@@ -21244,6 +21244,50 @@ entries:
   nydus-snapshotter:
   - annotations:
       artifacthub.io/changes: |
+        - Bump Nydus Snapshotter to v3.0.2.
+        - Add `config.nydusd.config.prefetch.delay` for configuring the prefetch delay after a mount.
+      artifacthub.io/images: |
+        - name: nydus-snapshotter
+          image: dragonflyoss/nydus-snapshotter:v3.0.2
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/dragonflyoss/helm-charts
+        - name: Source
+          url: https://github.com/dragonflyoss/nydus
+    apiVersion: v2
+    appVersion: v3.0.2
+    created: "2026-12-25T10:04:50.28501002Z"
+    description: Nydus snapshotter is a containerd proxy snapshotter for Nydus v3
+      images, installed on every node as a host systemd unit by a DaemonSet.
+    digest: 1e19fa0eda3abbbf2102c3f85b264ee0e45a99faf960f089ee73a7c8a0c11fd7
+    home: https://github.com/dragonflyoss/nydus
+    icon: https://raw.githubusercontent.com/dragonflyoss/nydus/v2.4.5/misc/logo.svg
+    keywords:
+    - nydus
+    - nydus-snapshotter
+    - containerd
+    - snapshotter
+    - dragonfly
+    - d7y
+    - image
+    maintainers:
+    - email: adamqqq@163.com
+      name: adam3q
+    - email: imeoer@gmail.com
+      name: imeoer
+    - email: lb203159@antgroup.com
+      name: liubin
+    - email: gaius.qi@gmail.com
+      name: gaius-qi
+    name: nydus-snapshotter
+    sources:
+    - https://github.com/dragonflyoss/nydus
+    type: application
+    urls:
+    - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-2.0.4/nydus-snapshotter-2.0.4.tgz
+    version: 2.0.4
+  - annotations:
+      artifacthub.io/changes: |
         - Bump Nydus Snapshotter to v3.0.1.
         - Add `config.watch_interval` for configuring how often the snapshotter and the installer poll the config file for changes.
       artifacthub.io/images: |
@@ -21898,4 +21942,4 @@ entries:
     urls:
     - https://github.com/dragonflyoss/helm-charts/releases/download/nydus-snapshotter-0.0.1/nydus-snapshotter-0.0.1.tgz
     version: 0.0.1
-generated: "2026-12-25T03:35:52.475700736Z"
+generated: "2026-12-25T10:04:50.285516648Z"
