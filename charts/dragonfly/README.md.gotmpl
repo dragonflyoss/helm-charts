@@ -114,6 +114,21 @@ helm repo add dragonfly https://dragonflyoss.github.io/helm-charts/
 helm install --create-namespace --namespace dragonfly-system dragonfly dragonfly/dragonfly -f values.yaml
 ```
 
+## Upgrading from chart 1.11.1
+
+Update overrides under `client.config` and `seedClient.config` to use the paths dfdaemon reads:
+
+| Old path | New path |
+| --- | --- |
+| `proxy.basicAuth`, `proxy.caCert`, `proxy.caKey`, `proxy.ip` | `proxy.server.basicAuth`, `proxy.server.caCert`, `proxy.server.caKey`, `proxy.server.ip` |
+| `proxy.cert` | `proxy.registryMirror.cert` |
+| `storage.ip`, `health.ip`, `metrics.ip`, `stats.ip` | `storage.server.ip`, `health.server.ip`, `metrics.server.ip`, `stats.server.ip` |
+| `download.server.requestbufferSize`, `upload.server.requestbufferSize` | `download.server.requestBufferSize`, `upload.server.requestBufferSize` |
+
+Remove `scheduler.enableBackToSource`; dfdaemon does not read it. To disable fallback for proxied downloads, set `proxy.disableBackToSource: true`.
+
+Pass an updated values file instead of using `--reuse-values`, which can retain the outdated keys and omit the corrected defaults. The client now uses the chart's download and upload request buffer sizes (20 and 1000) instead of falling back to dfdaemon's default of 50 for both.
+
 ## Uninstall
 
 Uninstall the `dragonfly` deployment:
