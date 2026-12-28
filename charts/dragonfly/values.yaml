@@ -102,6 +102,12 @@ manager:
     limits:
       cpu: '8'
       memory: '16Gi'
+  # -- Pod-level security context, for example
+  # `{runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}`.
+  podSecurityContext: {}
+  # -- Security context for the manager container, for example
+  # `{allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}`.
+  containerSecurityContext: {}
   # -- Pod priority class name.
   priorityClassName: ''
   # -- Node labels for pod assignment.
@@ -148,6 +154,8 @@ manager:
     # -- Service node port.
     nodePort: ''
   initContainer:
+    # -- Security context for the built-in wait-for-* init containers.
+    securityContext: {}
     # -- Container resource requests and limits.
     resources:
       requests:
@@ -387,6 +395,12 @@ scheduler:
     limits:
       cpu: '8'
       memory: '16Gi'
+  # -- Pod-level security context, for example
+  # `{runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}`.
+  podSecurityContext: {}
+  # -- Security context for the scheduler container, for example
+  # `{allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}`.
+  containerSecurityContext: {}
   # -- Headless Service of the scheduler, so that clients discover every scheduler IP via DNS.
   service:
     # -- Service labels.
@@ -425,6 +439,8 @@ scheduler:
     - name: logs
       mountPath: /var/log/dragonfly/scheduler
   initContainer:
+    # -- Security context for the built-in wait-for-manager init container.
+    securityContext: {}
     # -- Container resource requests and limits.
     resources:
       requests:
